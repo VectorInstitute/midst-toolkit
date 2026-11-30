@@ -1,4 +1,4 @@
-"""Checkpoint key contract, short-run artifact write, and reload sampling."""
+"""Checkpoint key contract, short-run and best-loss artifact writes, resume, and sampling."""
 
 from __future__ import annotations
 
@@ -56,6 +56,81 @@ def _tiny_diffusion(device: torch.device):
 
 
 REQUIRED_CKPT_KEYS = ("denoise_fn", "num_schedule", "cat_schedule")
+
+
+def _same_state(left: dict, right: dict) -> bool:
+    if left.keys() != right.keys():
+        return False
+    for key, a in left.items():
+        b = right[key]
+        if torch.is_tensor(a):
+            if not torch.equal(a.detach().cpu(), b.detach().cpu()):
+                return False
+        elif a != b:
+            return False
+    return True
+
+
+class _BatchDataset:
+    def __init__(self, cats: np.ndarray, features: torch.Tensor, d_num: int) -> None:
+        self.categories = cats
+        self.X = features
+        self.d_numerical = d_num
+
+
+class _NoMetrics:
+    info: dict = {}
+
+
+class _RecordingLogger:
+    def __init__(self) -> None:
+        self.events: list[dict] = []
+
+    def define_metric(self, *args, **kwargs) -> None:
+        return None
+
+    def log(self, data: dict) -> None:
+        self.events.append(dict(data))
+
+
+def _make_trainer(diffusion, categories, d_numerical, tmp_path: Path, **overrides):
+    from tabdiff.trainer import Trainer
+
+    device = torch.device("cpu")
+    x = torch.randn(4, d_numerical + len(categories), device=device)
+    x[:, d_numerical] = torch.randint(0, int(categories[0]), (4,), device=device).float()
+    x[:, d_numerical + 1] = torch.randint(0, int(categories[1]), (4,), device=device).float()
+    ckpt_dir = tmp_path / "ckpt"
+    result_dir = tmp_path / "result"
+    ckpt_dir.mkdir(parents=True)
+    result_dir.mkdir(parents=True)
+    logger = _RecordingLogger()
+    kwargs = {
+        "lr": 1e-3,
+        "weight_decay": 0.0,
+        "steps": 1,
+        "batch_size": 4,
+        "check_val_every": 10**9,
+        "sample_batch_size": 4,
+        "model_save_path": str(ckpt_dir),
+        "result_save_path": str(result_dir),
+        "num_samples_to_generate": 4,
+        "device": device,
+        "ckpt_path": None,
+        "y_only": False,
+    }
+    kwargs.update(overrides)
+    trainer = Trainer(
+        diffusion,
+        [x],
+        dataset=_BatchDataset(categories, x, d_numerical),
+        test_dataset=_BatchDataset(categories, x, d_numerical),
+        metrics=_NoMetrics(),
+        logger=logger,
+        **kwargs,
+    )
+    trainer.evaluate_generation = lambda **kwargs: ({}, {}, None)  # type: ignore[method-assign]
+    return trainer, logger, ckpt_dir
 
 
 def test_checkpoint_bundle_requires_denoiser_and_schedules(tabdiff_dir: Path, tmp_path: Path) -> None:
@@ -154,3 +229,87 @@ def test_sample_all_honors_count_smaller_than_batch(tabdiff_dir: Path) -> None:
     samples = diffusion.sample_all(num_samples=3, batch_size=8, keep_nan_samples=True)
     assert samples.shape[0] == 3
     assert samples.shape[1] == 2 + 2  # d_numerical + n_cat
+
+
+def test_sample_all_drops_rows_that_contain_nan(tabdiff_dir: Path) -> None:
+    """keep_nan_samples=False discards NaN rows and keeps sampling until the count is met."""
+    device = torch.device("cpu")
+    diffusion, _, _ = _tiny_diffusion(device)
+    produced: list[torch.Tensor] = []
+
+    def fake_sample(num_samples: int) -> torch.Tensor:
+        rows = torch.zeros(num_samples, 4)
+        if not produced:
+            rows[0, 0] = torch.nan
+        produced.append(rows.clone())
+        return rows
+
+    diffusion.sample = fake_sample  # type: ignore[method-assign]
+    samples = diffusion.sample_all(num_samples=4, batch_size=4, keep_nan_samples=False)
+    assert len(produced) == 2
+    assert samples.shape == (4, 4)
+    assert not torch.isnan(samples).any()
+
+
+def test_best_checkpoints_write_live_and_ema_weights_after_epoch_4000(tabdiff_dir: Path, tmp_path: Path) -> None:
+    """curr_epoch > 4000 and a new best loss write best_model_* and best_ema_model_*."""
+    device = torch.device("cpu")
+    torch.manual_seed(0)
+    diffusion, categories, d_numerical = _tiny_diffusion(device)
+    trainer, _, ckpt_dir = _make_trainer(diffusion, categories, d_numerical, tmp_path, steps=4001)
+    trainer.curr_epoch = 4000
+    trainer.run_loop()
+
+    best = list(ckpt_dir.glob("best_model_*.pt"))
+    best_ema = list(ckpt_dir.glob("best_ema_model_*.pt"))
+    assert len(best) == 1
+    assert len(best_ema) == 1
+    assert best[0].name.endswith("_4001.pt")
+    assert best_ema[0].name.endswith("_4001.pt")
+
+    live = torch.load(best[0], map_location=device, weights_only=False)
+    ema = torch.load(best_ema[0], map_location=device, weights_only=False)
+    assert set(REQUIRED_CKPT_KEYS) <= set(live.keys())
+    assert set(REQUIRED_CKPT_KEYS) <= set(ema.keys())
+    assert _same_state(live["denoise_fn"], trainer.diffusion._denoise_fn.state_dict())
+    assert _same_state(live["num_schedule"], trainer.diffusion.num_schedule.state_dict())
+    assert _same_state(live["cat_schedule"], trainer.diffusion.cat_schedule.state_dict())
+    assert _same_state(ema["denoise_fn"], trainer.ema_model.state_dict())
+    assert _same_state(ema["num_schedule"], trainer.ema_num_schedule.state_dict())
+    assert _same_state(ema["cat_schedule"], trainer.ema_cat_schedule.state_dict())
+    assert not _same_state(live["denoise_fn"], ema["denoise_fn"])
+
+
+def test_trainer_ckpt_path_resumes_at_epoch_encoded_in_filename(tabdiff_dir: Path, tmp_path: Path) -> None:
+    """Trainer(ckpt_path=model_7.pt) loads the bundle and continues at epoch 7."""
+    device = torch.device("cpu")
+    torch.manual_seed(0)
+    source, categories, d_numerical = _tiny_diffusion(device)
+    ckpt = tmp_path / "model_7.pt"
+    torch.save(
+        {
+            "denoise_fn": source._denoise_fn.state_dict(),
+            "num_schedule": source.num_schedule.state_dict(),
+            "cat_schedule": source.cat_schedule.state_dict(),
+        },
+        ckpt,
+    )
+    fresh, _, _ = _tiny_diffusion(device)
+    trainer, logger, _ = _make_trainer(
+        fresh,
+        categories,
+        d_numerical,
+        tmp_path / "resume",
+        steps=8,
+        ckpt_path=str(ckpt),
+    )
+    assert trainer.curr_epoch == 7
+    loaded = torch.load(ckpt, map_location=device, weights_only=False)
+    assert _same_state(trainer.diffusion._denoise_fn.state_dict(), loaded["denoise_fn"])
+    assert _same_state(trainer.diffusion.num_schedule.state_dict(), loaded["num_schedule"])
+    assert _same_state(trainer.diffusion.cat_schedule.state_dict(), loaded["cat_schedule"])
+
+    trainer.run_loop()
+    epochs = [event["epoch"] for event in logger.events if "epoch" in event]
+    assert epochs == [8]
+    assert trainer.curr_epoch == 8

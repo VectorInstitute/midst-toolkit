@@ -54,6 +54,7 @@ tests/integration/attacks/ensemble/assets/workspace
 tests/integration/assets/tabsyn/processed_data
 tests/integration/assets/tabsyn/results
 tests/integration/assets/tabdiff/_scratch
+tests/integration/models/tabdiff/.magic/
 tests/integration/assets/tabdiff/processed_data
 tests/integration/assets/tabdiff/results
 tests/integration/assets/tabdiff_diabetes/_scratch

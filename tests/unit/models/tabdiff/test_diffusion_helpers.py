@@ -108,6 +108,22 @@ def test_mask_index_is_extra_class_not_real_category(tabdiff_dir: Path) -> None:
         assert torch.all(out[:, i, mask_idx] == diffusion.neg_infinity)
 
 
+def test_sample_all_categorical_codes_are_real_classes(tabdiff_dir: Path) -> None:
+    """Sampling must not emit the mask index as a categorical code."""
+    device = torch.device("cpu")
+    diffusion, categories, d_numerical = _tiny_diffusion(device)
+    diffusion.eval()
+    torch.manual_seed(0)
+    samples = diffusion.sample_all(num_samples=4, batch_size=4, keep_nan_samples=True)
+    cats = samples[:, d_numerical:]
+    assert cats.shape[1] == len(categories)
+    for column, n_classes in enumerate(categories):
+        codes = cats[:, column]
+        assert torch.all(codes >= 0)
+        assert torch.all(codes < int(n_classes))
+        assert torch.all(codes != int(diffusion.mask_index[column]))
+
+
 def test_q_xt_identity_at_move_chance_zero(tabdiff_dir: Path) -> None:
     device = torch.device("cpu")
     diffusion, categories, _ = _tiny_diffusion(device)

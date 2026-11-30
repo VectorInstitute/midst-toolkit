@@ -12,8 +12,10 @@ from sklearn.model_selection import ParameterGrid
 from sklearn.utils._testing import ignore_warnings
 from sklearn.exceptions import ConvergenceWarning
 import logging
-from prdc import compute_prdc
+import torch
 from tqdm import tqdm
+
+_XGB_DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 CATEGORICAL = "categorical"
 CONTINUOUS = "continuous"
@@ -71,7 +73,8 @@ _MODELS = {
                  'gamma': [0.0, 1.0],
                  'objective': ['binary:logistic'],
                  'nthread': [-1],
-                 'tree_method': ['gpu_hist']
+                 'tree_method': ['hist'],
+                 'device': [_XGB_DEVICE],
             },
         }
 
@@ -113,7 +116,8 @@ _MODELS = {
                  'gamma': [0.0, 1.0],
                  'objective': ['binary:logistic'],
                  'nthread': [-1],
-                 'tree_method': ['gpu_hist']
+                 'tree_method': ['hist'],
+                 'device': [_XGB_DEVICE],
             }
         }
 
@@ -139,7 +143,8 @@ _MODELS = {
                  'gamma': [0.0, 1.0],
                  'objective': ['reg:linear'],
                  'nthread': [-1],
-                 'tree_method': ['gpu_hist']
+                 'tree_method': ['hist'],
+                 'device': [_XGB_DEVICE],
             }
         },
         # {
@@ -743,6 +748,8 @@ def _evaluate_regression(train, test, info, val=None):
 
 @ignore_warnings(category=ConvergenceWarning)
 def compute_diversity(train, fake):
+    from prdc import compute_prdc
+
     nearest_k = 5
     if train.shape[0] >= 50000:
         num = np.random.randint(0, train.shape[0], 50000)

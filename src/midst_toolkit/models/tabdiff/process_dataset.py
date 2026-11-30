@@ -264,32 +264,12 @@ def process_data(name):
     val_df.rename(columns=idx_name_mapping, inplace=True)
 
     for col in num_columns:
-        if (train_df[col] == " ?").sum() > 0:
-            print(col)
-            import pdb
-
-            pdb.set_trace()
-        if (train_df[col] == "?").sum() > 0:
-            print(col)
-            import pdb
-
-            pdb.set_trace()
         train_df.loc[train_df[col] == "?", col] = np.nan
     for col in cat_columns:
         # pandas 3 rejects assigning 'nan' into non-string categorical columns
         if pd.api.types.is_string_dtype(train_df[col]) or pd.api.types.is_object_dtype(train_df[col]):
             train_df.loc[train_df[col] == "?", col] = "nan"
     for col in num_columns:
-        if (test_df[col] == " ?").sum() > 0:
-            print(col)
-            import pdb
-
-            pdb.set_trace()
-        if (test_df[col] == "?").sum() > 0:
-            print(col)
-            import pdb
-
-            pdb.set_trace()
         test_df.loc[test_df[col] == "?", col] = np.nan
     for col in cat_columns:
         if pd.api.types.is_string_dtype(test_df[col]) or pd.api.types.is_object_dtype(test_df[col]):
@@ -299,12 +279,6 @@ def process_data(name):
     for col in cat_columns:
         if pd.api.types.is_string_dtype(val_df[col]) or pd.api.types.is_object_dtype(val_df[col]):
             val_df.loc[val_df[col] == "?", col] = "nan"
-
-    if train_df.isna().any().any():
-        print("Training data contains nan in the numerical cols")
-        import pdb
-
-        pdb.set_trace()
 
     X_num_train = train_df[num_columns].to_numpy().astype(np.float32)
     X_cat_train = train_df[cat_columns].to_numpy()

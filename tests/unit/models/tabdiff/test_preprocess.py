@@ -69,6 +69,29 @@ def test_train_val_test_split_starts_at_seed_1234(process_dataset) -> None:
     assert len(test_df) == 4
 
 
+def test_train_val_test_split_increments_seed_when_train_misses_a_category(process_dataset) -> None:
+    """Seed 1234 is kept only when every category appears in the train slice."""
+    n = 16
+    num_train = 12
+    num_test = 4
+    idx = np.arange(n)
+    np.random.seed(1234)
+    np.random.shuffle(idx)
+    held_out = int(idx[-num_test:][0])
+
+    labels = np.array(["a"] * n, dtype=object)
+    labels[held_out] = "rare"
+    data_df = pd.DataFrame({"cat": labels, "num": np.arange(n)})
+    train_df, test_df, seed = process_dataset.train_val_test_split(
+        data_df, ["cat"], num_train=num_train, num_test=num_test
+    )
+
+    assert seed > 1234
+    assert "rare" in set(train_df["cat"])
+    assert len(train_df) == num_train
+    assert len(test_df) == num_test
+
+
 @pytest.mark.parametrize("fixture_key", ["berka", "diabetes"])
 def test_process_data_with_test_path_does_not_resplit(process_dataset, fixture_key: str, tmp_path: Path) -> None:
     """When test_path is supplied, membership must come from the provided files."""

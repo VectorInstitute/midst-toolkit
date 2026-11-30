@@ -1,10 +1,11 @@
-"""Unit tests for TabDiffDataset shape contracts on Berka and diabetes fixtures."""
+"""Unit tests for TabDiffDataset shape contracts on Berka, diabetes, and a binclass toy."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from tests.unit.models.tabdiff.conftest import FIXTURE_ASSETS, load_asset_info
@@ -114,3 +115,40 @@ def test_tabdiff_dataset_width_and_target_concat(processed_fixture: tuple[str, s
     assert len(dataset.categories) == len(info["cat_col_idx"])
     assert list(dataset.categories) == EXPECTED_CATEGORIES[fixture_key]
     assert len(dataset) == info["train_num"]
+
+
+def test_binclass_target_is_concatenated_into_categorical_block(tabdiff_dir: Path, tmp_path: Path) -> None:
+    """A binary target is prepended to the categorical block, not the numerical block."""
+    import utils_train
+
+    n_train = 16
+    n_test = 10
+    info = {
+        "task_type": "binclass",
+        "int_col_idx_wrt_num": [],
+        "n_classes": 2,
+    }
+    with open(tmp_path / "info.json", "w") as file:
+        json.dump(info, file)
+    np.save(tmp_path / "X_num_train.npy", np.arange(n_train, dtype=np.float32).reshape(n_train, 1))
+    np.save(tmp_path / "X_num_test.npy", np.arange(n_test, dtype=np.float32).reshape(n_test, 1))
+    np.save(tmp_path / "X_cat_train.npy", np.array([[i % 3] for i in range(n_train)]))
+    np.save(tmp_path / "X_cat_test.npy", np.array([[i % 3] for i in range(n_test)]))
+    np.save(tmp_path / "y_train.npy", np.array([i % 2 for i in range(n_train)]))
+    np.save(tmp_path / "y_test.npy", np.array([i % 2 for i in range(n_test)]))
+
+    dataset = utils_train.TabDiffDataset(
+        "binclass_toy",
+        str(tmp_path),
+        info,
+        isTrain=True,
+        y_only=False,
+        dequant_dist="none",
+        int_dequant_factor=0.0,
+    )
+
+    # Target codes {0, 1} then feature codes {0, 1, 2}.
+    assert dataset.d_numerical == 1
+    assert list(dataset.categories) == [2, 3]
+    assert dataset.X.shape[1] == dataset.d_numerical + len(dataset.categories)
+    assert len(dataset) == n_train
