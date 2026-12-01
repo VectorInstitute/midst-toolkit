@@ -3,7 +3,7 @@
 ---
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ b920ef7 + uncommitted TD-C model/ extract (verified on 448748).
+Continue TabDiff on branch bz-tabdiff @ 4217249 (TD-C model/ extract verified).
 
 Read in order:
 1. .tomorrow/README.md (entire file — this is the forward plan)
@@ -12,7 +12,7 @@ Read in order:
 4. Skim .worklog/2026-12-01.md for decisions only (not a second status table)
 
 Reconcile the tracker with `git status` and the actual tree before acting. Do not trust stale notes over code.
-Current HEAD commit is b920ef7; Gate C model/ files are present in the working tree and verified but not committed.
+Current HEAD is 4217249 (includes Gate C model/ extract).
 
 Current status (as of 2026-12-01 after model/ extract):
 - TD-A/B/B2/B3/B4/B5/MUT = verified.
@@ -28,7 +28,7 @@ Required work this session (only if asked):
 3. Do not start those moves unless explicitly requested.
 
 Hard rules:
-- Do not amend pushed commits 2877428 / 5db8870 / 2d06636 / bbbdd96 / e4423c4 / 7a27ce3 / b920ef7.
+- Do not amend pushed commits 2877428 / 5db8870 / 2d06636 / bbbdd96 / e4423c4 / 7a27ce3 / b920ef7 / 4217249.
 - Do not commit or push unless I ask.
 - Stage only TabDiff-related paths; ignore dirty clavaddpm, tartan_federer, rebuttal/ensemble PDFs, scripts.
 - Shell: reuse/create cursor-agent SLURM job; run checks with srun --jobid="$CURSOR_SLURM_JOBID" --overlap -c 4 bash -lc '...'. Never heavy work on the login node.
