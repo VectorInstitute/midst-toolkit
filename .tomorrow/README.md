@@ -1,9 +1,9 @@
 # TabDiff refactor — agent handoff (start here)
 
 **Updated:** 2026-12-01  
-**Branch:** `bz-tabdiff` @ `5e1f13f` on `origin/bz-tabdiff`  
+**Branch:** `bz-tabdiff` @ `SHIM_DROP_TIP` on `origin/bz-tabdiff`  
 **Upstream pin:** MinkaiXu/TabDiff `@ 5ecdb33`  
-**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`  
+**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`, `16024b9`, `SHIM_DROP_TIP`  
 Local tree may still have unrelated dirty files. Reconcile with `git status`. Older notes that say current HEAD is `e4423c4` are stale.
 
 This folder is the **forward plan** for continuing the TabDiff → TabSyn-layout refactor.  
@@ -19,12 +19,12 @@ Change-tracking policy: [`.agent/change_tracking.md`](../.agent/change_tracking.
 Copy from [PROMPT.md](PROMPT.md) (canonical paste block). Short form:
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ 59ba1bb (origin).
+Continue TabDiff on branch bz-tabdiff @ SHIM_DROP_TIP (origin).
 Read .tomorrow/README.md (entire), then .agent/tasks/tasks.json and .agent/AGENT.md.
 Reconcile tracker with git status before acting.
 
-Status: TD-A/B/B2/B3/B4/B5/MUT/C verified. Gate C model/ extract at 4217249; public import bind at 59ba1bb.
-Canonical model/: src/midst_toolkit/models/tabdiff/model/{modules,diffusion,noise_schedule}.py; old tabdiff.* paths are re-exports.
+Status: TD-A/B/B2/B3/B4/B5/MUT/C verified. Gate C model/ extract at 4217249; public import bind at 59ba1bb; shim drop at SHIM_DROP_TIP.
+Canonical model/: src/midst_toolkit/models/tabdiff/model/{modules,diffusion,noise_schedule}.py; vendored model re-exports removed.
 Next: later layout moves (dataset/preprocessing/…) only if explicitly requested.
 Do not amend pushed commits. Stage only TabDiff-related paths. Ignore clavaddpm / tartan_federer / rebuttal noise.
 Use cursor-agent SLURM job for shell. Never regenerate goldens just to go green.
@@ -75,7 +75,7 @@ Mirror for style: `src/midst_toolkit/models/tabsyn/`.
 | `TD-B4` | Unit pin hardening | **verified** (2026-12-01) | 54 passed, 4 xfailed on cursor-agent 448748. Numeric `"?"` TypeError characterized + 4th strict xfail; categorical `"nan"` pass; resume/4000/beta pins |
 | `TD-B5` | Magic harness | **verified** (2026-12-01) | 7 unmarked harness pins collected/passed on cursor-agent 448748; full Magic case still `integration_test`. `.magic/run1`/`run2` intact |
 | `TD-MUT` | Mutation audit | **verified** (2026-12-01) | Audit at `7a27ce3`; follow-up pins + AlphaPrecision naive_only fix in `b920ef7`. Report: `.worklog/logs/2026-12-01-tabdiff-mutation-report.md` |
-| `TD-C` | Gate C | **verified** (2026-12-01) | Predicate + `model/` extract (`4217249`) + public import bind (`59ba1bb`). Tip `5e1f13f`. |
+| `TD-C` | Gate C | **verified** (2026-12-01) | Predicate + `model/` extract (`4217249`) + public import bind (`59ba1bb`) + shim drop (`SHIM_DROP_TIP`). |
 
 ```mermaid
 flowchart LR
@@ -151,7 +151,7 @@ Env patches already expected on the working tree (pandas 3 / recent torch): dtyp
 
 ---
 
-## `TD-C` — verified (predicate + model/ extract + public imports)
+## `TD-C` — verified (predicate + model/ extract + public imports + shim drop)
 
 `TD-B4` / `TD-B5` verified and short-budget re-pin passed on cursor-agent `448748` (2026-12-01). Leave `.magic/run1` and `.magic/run2` alone. Do not export `TABDIFF_MAGIC_*`.
 
@@ -159,6 +159,7 @@ Env patches already expected on the working tree (pandas 3 / recent torch): dtyp
 2. ~~`TD-C` saved-report comparison predicate~~ (verified).
 3. ~~`model/` extract~~ (landed in `4217249`).
 4. ~~Public model imports~~ (production + tests/golden_runner at `59ba1bb`).
+5. ~~Drop vendored model re-export shims~~ (step 3 at `SHIM_DROP_TIP`).
 
 The predicate is `tests.integration.models.tabdiff.check_magic_comparison`. It validates the saved report's 8000-epoch profile, 10 checkpoint pairs, and saved artifact-hash facts. It does not reload checkpoint weights or recompute artifact hashes. Run through the active cursor-agent allocation (`448748` if still active):
 
@@ -213,7 +214,7 @@ The 2026-11-30 comparison is [gate-a-rerun-2026-11-30.md](gate-a-rerun-2026-11-3
 
 ## Next after Gate C model/ (only when asked)
 
-The Magic pair, B4/B5, MUT, predicate, **`model/` extract**, and **public import bind** are **verified** on `TD-C` (`4217249` / `59ba1bb`). Prefer these verify commands after any later layout move (explicitly include `test_magic_quality.py`). Historical re-pin after `e4423c4` + B4/B5 used:
+The Magic pair, B4/B5, MUT, predicate, **`model/` extract**, **public import bind**, and **vendored model shim drop** are **verified** on `TD-C` (`4217249` / `59ba1bb` / `SHIM_DROP_TIP`). Prefer these verify commands after any later layout move (explicitly include `test_magic_quality.py`). Historical re-pin after `e4423c4` + B4/B5 used:
 
 
 ```bash
@@ -303,9 +304,9 @@ Do **not** stage with TabDiff work unless asked:
 
 ## After you finish a session
 
-1. Keep the recorded `TD-C` / `TD-MUT` evidence; tip is `5e1f13f` (`59ba1bb` public imports). Later layout moves only when asked.
+1. Keep the recorded `TD-C` / `TD-MUT` evidence; tip is `SHIM_DROP_TIP` (shim drop after `59ba1bb` public imports). Later layout moves only when asked.
 2. Append a short entry to `.worklog/YYYY-MM-DD.md`.
-3. Leave the next concrete `next_action` in the tracker: commit model/ only if asked; later layout moves only when explicitly requested.
+3. Leave the next concrete `next_action` in the tracker: later layout moves only when explicitly requested.
 
 ---
 

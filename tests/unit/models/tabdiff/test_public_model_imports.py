@@ -1,21 +1,35 @@
-"""Pin that the public model package is canonical vs temporary vendored re-exports."""
+"""Pin that model symbols come from the public package, not vendored shim paths."""
 
 from __future__ import annotations
 
+import importlib
 from pathlib import Path
 
+import pytest
 
-def test_public_model_package_matches_vendored_reexports(tabdiff_dir: Path) -> None:
-    """Characterization may still load tabdiff.*; model symbols must be the public classes."""
-    from midst_toolkit.models.tabdiff import model as public
-    from tabdiff.models import noise_schedule as vendored_noise
-    from tabdiff.models import unified_ctime_diffusion as vendored_diffusion
-    from tabdiff.modules import main_modules as vendored_modules
 
-    assert public.Model is vendored_modules.Model
-    assert public.UniModMLP is vendored_modules.UniModMLP
-    assert public.UnifiedCtimeDiffusion is vendored_diffusion.UnifiedCtimeDiffusion
-    assert public.PowerMeanNoise is vendored_noise.PowerMeanNoise
-    assert public.Model.__module__.startswith("midst_toolkit.models.tabdiff.model")
-    assert public.UnifiedCtimeDiffusion.__module__.startswith("midst_toolkit.models.tabdiff.model")
-    assert public.PowerMeanNoise.__module__.startswith("midst_toolkit.models.tabdiff.model")
+def test_public_model_symbols_live_in_public_package(tabdiff_dir: Path) -> None:
+    from midst_toolkit.models.tabdiff.model import (
+        Model,
+        PowerMeanNoise,
+        UniModMLP,
+        UnifiedCtimeDiffusion,
+    )
+
+    for cls in (Model, UniModMLP, UnifiedCtimeDiffusion, PowerMeanNoise):
+        assert cls.__module__.startswith("midst_toolkit.models.tabdiff.model"), cls.__module__
+
+
+@pytest.mark.parametrize(
+    "module_name",
+    [
+        "tabdiff.modules.main_modules",
+        "tabdiff.modules.transformer",
+        "tabdiff.models.unified_ctime_diffusion",
+        "tabdiff.models.noise_schedule",
+    ],
+)
+def test_vendored_model_shim_modules_are_gone(tabdiff_dir: Path, module_name: str) -> None:
+    """path_helper still exposes tabdiff.*; these model shims must no longer exist."""
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module(module_name)
