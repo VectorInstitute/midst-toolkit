@@ -1,13 +1,13 @@
 # TabDiff refactor — agent handoff (start here)
 
 **Updated:** 2026-12-01
-**Branch:** `bz-tabdiff` @ `1dab5b3` on `origin/bz-tabdiff`
+**Branch:** `bz-tabdiff` @ `c721901` on `origin/bz-tabdiff`
 **Upstream pin:** MinkaiXu/TabDiff `@ 5ecdb33`
-**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`, `16024b9`, `2b5f785`, `632d30b`, `0ef3b8d`, `052069b`, `acc366b`, `bf696d5`, `13db5b9`, `56da7b5`, `1dab5b3`
-Local tree may still have unrelated dirty files. Reconcile with `git status`. Older notes that say current HEAD is `e4423c4` are stale.
+**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`, `16024b9`, `2b5f785`, `632d30b`, `0ef3b8d`, `052069b`, `acc366b`, `bf696d5`, `13db5b9`, `56da7b5`, `1dab5b3`, `c721901`
+Local tree may still have unrelated dirty files. Reconcile with `git status`. Older notes that say current HEAD is `e4423c4` or `1dab5b3` are stale relative to tip `c721901`.
 
 This folder is the **forward plan** for continuing the TabDiff → TabSyn-layout refactor.
-Structured status lives in [`.agent/tasks/tasks.json`](../.agent/tasks/tasks.json) (`TD-A`, `TD-B`, `TD-B2`, `TD-B3`, `TD-B4`, `TD-B5`, `TD-MUT`, `TD-C`, `TD-C-UTILS`, `TD-C-CONFIG`).
+Structured status lives in [`.agent/tasks/tasks.json`](../.agent/tasks/tasks.json) (`TD-A`, `TD-B`, `TD-B2`, `TD-B3`, `TD-B4`, `TD-B5`, `TD-MUT`, `TD-C`, `TD-C-UTILS`, `TD-C-CONFIG`, `TD-REF-DEL`).
 Done-work narrative: [`.worklog/2026-11-30.md`](../.worklog/2026-11-30.md), [`.worklog/2026-12-01.md`](../.worklog/2026-12-01.md).  
 Verification rubric: [`.agent/AGENT.md`](../.agent/AGENT.md).  
 Change-tracking policy: [`.agent/change_tracking.md`](../.agent/change_tracking.md).
@@ -19,11 +19,11 @@ Change-tracking policy: [`.agent/change_tracking.md`](../.agent/change_tracking.
 Copy from [PROMPT.md](PROMPT.md) (canonical paste block). Short form:
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ 1dab5b3 (origin).
+Continue TabDiff on branch bz-tabdiff @ c721901 (origin).
 Read .tomorrow/README.md (entire), then .agent/tasks/tasks.json and .agent/AGENT.md.
 Reconcile tracker with git status before acting.
 
-Status: TD-A/B/B2/B3/B4/B5/MUT/C/C-UTILS/C-CONFIG verified. Gate C model/ extract at 4217249; public import bind at 59ba1bb; shim drop at 2b5f785; utils extract at 052069b; config extract at 56da7b5.
+Status: TD-A/B/B2/B3/B4/B5/MUT/C/C-UTILS/C-CONFIG/REF-DEL verified. Gate C model/ extract at 4217249; public import bind at 59ba1bb; shim drop at 2b5f785; utils extract at 052069b; config extract at 56da7b5; unused tests/reference removed by TD-REF-DEL.
 Canonical model/: src/midst_toolkit/models/tabdiff/model/{modules,diffusion,noise_schedule}.py; public utils: midst_toolkit.models.tabdiff.utils; public config: midst_toolkit.models.tabdiff.config.
 Next, only when requested: review and record the dataset/preprocessing boundary; do not move dataset.py yet.
 Do not amend pushed commits. Stage only TabDiff-related paths. Ignore clavaddpm / tartan_federer / rebuttal noise.
@@ -78,6 +78,7 @@ Mirror for style: `src/midst_toolkit/models/tabsyn/`.
 | `TD-C` | Gate C | **verified** (2026-12-01) | Predicate + `model/` extract (`4217249`) + public import bind (`59ba1bb`) + shim drop (`2b5f785`) + utils extract (`052069b`). |
 | `TD-C-UTILS` | Utils extract | **verified** (2026-12-01) | Public `utils.py` with recover/EMA helpers; trainer/utils_train compatibility aliases; tip `052069b`. |
 | `TD-C-CONFIG` | Config extract | **verified** (2026-12-01) | Public config leaf + legacy alias identity; focused 9, unit/B5 125 passed + 4 xfailed, integration 16 passed; tip `56da7b5`. |
+| `TD-REF-DEL` | Reference cleanup | **verified** (2026-12-01) | Unused `tests/reference/tabdiff_original` + `load_reference` removed; zero live consumers; unit/B5 + integration re-pin with Magic unset; tip `c721901` + uncommitted deletes. |
 
 ```mermaid
 flowchart LR
@@ -145,7 +146,7 @@ Check these against [`.agent/AGENT.md`](../.agent/AGENT.md) §4 whenever preproc
 - categorical counter encoding hits `UnboundLocalError` (strict xfail)
 - Non-ordinal cat encodings can blow up (want explicit `NotImplementedError` later)
 
-`pdb.set_trace` is gone from vendored `process_dataset.py`. The reference snapshot under `tests/reference/tabdiff_original` still has the upstream calls. A passing unit test writes `best_model_*` at epoch 4001. `TD-B4` adds the check that epoch 4000 writes nothing. Changing that gate is a behavior change, not a layout move. Raw numeric `"?"` and `" ?"` currently `TypeError` in integer detection (`col_data % 1 == 0`) before replacement; pin the desired numeric NaN retention as a strict xfail, and keep categorical `"?"` → `"nan"` as a passing check.
+`pdb.set_trace` is gone from vendored `process_dataset.py`. Historical note: the former shadow copy under `tests/reference/tabdiff_original` had the upstream calls; that unused tree was removed by `TD-REF-DEL`. A passing unit test writes `best_model_*` at epoch 4001. `TD-B4` adds the check that epoch 4000 writes nothing. Changing that gate is a behavior change, not a layout move. Raw numeric `"?"` and `" ?"` currently `TypeError` in integer detection (`col_data % 1 == 0`) before replacement; pin the desired numeric NaN retention as a strict xfail, and keep categorical `"?"` → `"nan"` as a passing check.
 
 Env patches already expected on the working tree (pandas 3 / recent torch): dtype guard for `'nan'` assignment; no `ReduceLROnPlateau(verbose=...)`.
 
@@ -264,7 +265,7 @@ When those pass: update `TD-C` → `verified` for **this** increment (or split c
 
 Revised order after the verified `model/` and `utils.py` increments:
 
-1. `TD-C-CONFIG` is verified at `56da7b5`.
+1. `TD-C-CONFIG` is verified at `56da7b5`. `TD-REF-DEL` removed the unused `tests/reference` shadow tree (no live Python consumers).
 2. **Next, only when requested: perform a dataset-boundary review before implementation.** Map `utils_train.py` dataset orchestration separately from the transforms in `src/data.py`; decide the exact `dataset.py` / `preprocessing.py` split from the real dependency graph. Do not treat this as a mechanical rename.
 3. Move `dataset.py`, `preprocessing.py`, and `pipeline.py` one increment at a time only after that review records scope, invariants, consumers, and acceptance criteria. The graph review may adjust their order.
 4. Point each production and `golden_runner` consumer at its new public path in the same increment that establishes that path; do not defer all public binding until the end.
@@ -273,7 +274,7 @@ Revised order after the verified `model/` and `utils.py` increments:
 7. `fix-bugs` — separate test-first commits; update goldens only when behavior change is intentional.
 8. `verify` — seeded golden diff; timing; suite budget.
 9. `review` — fresh independent review on the diff.
-10. `cleanup` — delete `tests/reference/`, old top-level scripts; refresh design notes to final layout; examples under `examples/tabdiff/` later.
+10. `cleanup` — old top-level scripts; refresh design notes to final layout; examples under `examples/tabdiff/` later. (`tests/reference/` already removed by `TD-REF-DEL`.)
 
 Dataset-specific cleaners (beijing, news, …) and top-level scripts eventually move to `examples/tabdiff/`. `process_data` should take directory args instead of cwd-relative paths when that increment is reached.
 
@@ -289,7 +290,7 @@ Dataset-specific cleaners (beijing, news, …) and top-level scripts eventually 
 | Magic quality runner (8000 epochs; not the default pytest budget) | `tests/integration/models/tabdiff/.run_magic_quality.sh` |
 | Berka assets / goldens | `tests/integration/assets/tabdiff/` |
 | Diabetes assets / goldens | `tests/integration/assets/tabdiff_diabetes/` |
-| Shadow reference (delete after full Gate C cleanup) | `tests/reference/` |
+| Shadow reference | **removed** by `TD-REF-DEL` (was `tests/reference/`; unused; no live consumers) |
 | Tabsyn layout mirror | `src/midst_toolkit/models/tabsyn/` |
 | Task tracker | `.agent/tasks/tasks.json` |
 | Gate A baseline numbers | `.tomorrow/pre-change-check-baseline.md` |
@@ -309,9 +310,9 @@ Do **not** stage with TabDiff work unless asked:
 
 ## After you finish a session
 
-1. Keep the recorded `TD-C` / `TD-C-UTILS` / `TD-C-CONFIG` / `TD-MUT` evidence; tip is `1dab5b3` (config extract `56da7b5` after utils extract `052069b`).
+1. Keep the recorded `TD-C` / `TD-C-UTILS` / `TD-C-CONFIG` / `TD-REF-DEL` / `TD-MUT` evidence; tip is `c721901` (config extract `56da7b5`; reference tree removed by `TD-REF-DEL`).
 2. Append a short entry to `.worklog/YYYY-MM-DD.md`.
-3. Leave the next concrete `next_action` in the tracker: after `TD-C-CONFIG`, review the dataset/preprocessing boundary before authorizing another move.
+3. Leave the next concrete `next_action` in the tracker: after `TD-REF-DEL`, review the dataset/preprocessing boundary before authorizing another move.
 
 ---
 

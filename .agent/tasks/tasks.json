@@ -492,7 +492,69 @@
       "checkpoint": "56da7b5 (config extract)",
       "blocker": null,
       "next_action": "STOP. Config extract committed at 56da7b5. Do not continue into dataset.py. Later layout moves only when explicitly requested. Do not amend 56da7b5.",
-      "notes": "Behavior-preserving layout only. Compatibility aliases retained (src.load_config / src.util.load_config / dump/pack/unpack are public objects; underscore names via src.util). Out of scope: dataset.py, toml move, TabSyn dedupe, bug fixes, golden regen, Magic 8000-epoch, tests/reference, commit/push."
+      "notes": "Behavior-preserving layout only. Compatibility aliases retained (src.load_config / src.util.load_config / dump/pack/unpack are public objects; underscore names via src.util). Out of scope: dataset.py, toml move, TabSyn dedupe, bug fixes, golden regen, Magic 8000-epoch, tests/reference, commit/push. Follow-on cleanup TD-REF-DEL deletes unused tests/reference after this gate."
+    },
+    {
+      "id": "TD-REF-DEL",
+      "goal": "Delete unused TabDiff shadow reference tree under tests/reference",
+      "scope": "Remove tests/reference/tabdiff_original/**, tests/reference/load_reference.py, and tests/reference/__init__.py after confirming zero live Python consumers outside tests/reference itself. Update .tomorrow handoff wording. Re-pin TabDiff unit/B5 and integration suites with Magic env unset. Do not touch dataset/preprocessing/pipeline, dependency decls, goldens, Magic 8000, or unrelated dirty trees.",
+      "depends_on": [
+        "TD-C-CONFIG"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "No live code under tests/ (outside tests/reference) or production imports load_reference, tests.reference, or tabdiff_original",
+        "Tracked reference package files removed from the working tree; empty tests/reference package gone",
+        ".tomorrow README/PROMPT record tip c721901 (or actual HEAD) and that the unused reference tree was removed by TD-REF-DEL",
+        "TabDiff unit+B5 suite passes with Magic env unset; keep 4 xfails; integration suite passes",
+        "python .agent/tasks/validate_tasks.py accepts the tracker; TD-C / TD-C-UTILS / TD-C-CONFIG historical evidence unchanged"
+      ],
+      "changed_files": [
+        "tests/reference/",
+        ".agent/tasks/tasks.json",
+        ".tomorrow/README.md",
+        ".tomorrow/PROMPT.md",
+        ".worklog/2026-12-01.md"
+      ],
+      "verification": [
+        {
+          "criterion": "Pre-delete consumer audit: no live imports of load_reference / tests.reference / tabdiff_original outside tests/reference",
+          "command": "rg -n 'load_reference|tests\\.reference|tabdiff_original' tests --glob '!tests/reference/**' ; rg -n 'load_reference|tests\\.reference|tabdiff_original' src",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ c721901 before delete; dirty unrelated trees present and out of scope",
+          "environment": "login-node read-only rg",
+          "evidence": "No matches under tests/ outside tests/reference. Production src/ has no matches. Historical notes in .tomorrow/.agent/.worklog remain and are clearly historical."
+        },
+        {
+          "criterion": "Full TabDiff unit+B5 harness after reference deletion",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q -p no:cacheprovider",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ c721901 + staged deletes of tests/reference/** + handoff/tracker edits. Unrelated dirty trees untouched.",
+          "environment": "srun --jobid=448748 --overlap -c 4; Magic unset; PYTHONDONTWRITEBYTECODE=1",
+          "evidence": "125 passed, 1 deselected, 4 xfailed in 15.07s (matches TD-C-CONFIG baseline). Log: .worklog/logs/2026-12-01-tabdiff-td-ref-del-unit.txt"
+        },
+        {
+          "criterion": "Full TabDiff integration after reference deletion",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/integration/models/tabdiff -q -p no:cacheprovider",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ c721901 + staged deletes of tests/reference/** + handoff/tracker edits. Unrelated dirty trees untouched.",
+          "environment": "srun --jobid=448748 --overlap -c 4; Magic unset; PYTHONDONTWRITEBYTECODE=1",
+          "evidence": "16 passed, 2 warnings in 54.50s. Warnings: synthcity non-writable NumPy / torch.tensor copy construct on Magic short case. Log: .worklog/logs/2026-12-01-tabdiff-td-ref-del-integration.txt"
+        },
+        {
+          "criterion": "Post-delete rg and tracker validation",
+          "command": "rg -n 'load_reference|tabdiff_original' --glob '!**/.worklog/**' --glob '!**/.tomorrow/**' --glob '!**/.agent/**' ; test ! -e tests/reference ; python .agent/tasks/validate_tasks.py",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ c721901 + deleted tests/reference",
+          "environment": "login-node for rg/validate; tracker local",
+          "evidence": "No live code refs outside historical .worklog/.tomorrow/.agent notes. tests/reference absent. validate_tasks.py OK including TD-REF-DEL verified."
+        }
+      ],
+      "checkpoint": "c721901 + uncommitted TD-REF-DEL deletes",
+      "blocker": null,
+      "next_action": "STOP. Reference tree removed. Do not continue into dataset.py or dependency declarations unless separately requested. Commit/push only when asked.",
+      "notes": "Audit conclusion: tabdiff_original had zero live Python consumers; goldens/characterization use production via path_helper / public model|config|utils. Dataset/preprocessing/pipeline extract not required for deletion. Do not rewrite TD-C historical evidence. Untracked demo images under tests/reference/tabdiff_original/images/ removed locally with the tree."
     },
     {
       "id": "TD-B3",
