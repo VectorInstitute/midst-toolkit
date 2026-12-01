@@ -75,7 +75,7 @@
       ],
       "checkpoint": "bbbdd96",
       "blocker": null,
-      "next_action": "TD-C model/ extract verified at 4217249. Await explicit ask for next layout move.",
+      "next_action": "Public model imports landed at 59ba1bb. Await explicit ask for next layout move.",
       "notes": "Comparison accepts known failures. CPU vs A40: mlp passed; alpha value matches CPU job 445711; Clava train_multi_table passed and synthesize shape was (142, 8) rather than the A40 (139, 8). Dirty Clava defaults do not change the integration path. Do not fix these as TabDiff work."
     },
     {
@@ -128,7 +128,7 @@
       ],
       "checkpoint": "e4423c4 + uncommitted TD-B4/B5 test pins (re-pin 2026-12-01)",
       "blocker": null,
-      "next_action": "TD-C model/ extract verified at 4217249. No golden refresh; characterization still the oracle.",
+      "next_action": "Public model imports landed at 59ba1bb. Await explicit ask for next layout move.",
       "notes": "Import shadow fixed via path_helper. Protocol: seed 0, CPU, batch 32, 2 epochs, 20 samples, per-column schedulers. Sole import site: golden_runner.py. 2026-12-01 re-pin: unit 54 passed/4 xfailed; integration 9 passed/7 deselected (B5 unmarked harness deselected by -m integration_test; Magic short path ran)."
     },
     {
@@ -317,7 +317,7 @@
           "criterion": "Production tabdiff.main binds midst_toolkit.models.tabdiff.model",
           "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q && env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/integration/models/tabdiff -q",
           "result": "passed",
-          "code_state": "bz-tabdiff @ 6a10158 + uncommitted tabdiff/main.py public model imports",
+          "code_state": "bz-tabdiff @ 59ba1bb (was 6a10158 + tabdiff/main.py public model imports)",
           "environment": "SLURM 449231 A40 on bn082; Magic env unset; PYTHONDONTWRITEBYTECODE=1",
           "evidence": "AST: main.py imports Model/UniModMLP/UnifiedCtimeDiffusion/LogLinearNoise_PerColumn/PowerMeanNoise_PerColumn from midst_toolkit.models.tabdiff.model; no tabdiff.modules/models model imports remain. Unit+B5: 111 passed, 1 deselected, 4 xfailed. Log: .worklog/logs/2026-12-01-tabdiff-prod-model-import-unit.txt. Integration all: 16 passed. Log: .worklog/logs/2026-12-01-tabdiff-prod-model-import-integration.txt. Vendored re-exports retained for tests/path_helper."
         },
@@ -325,14 +325,14 @@
           "criterion": "Tests and golden_runner import midst_toolkit.models.tabdiff.model",
           "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q && env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/integration/models/tabdiff -q",
           "result": "passed",
-          "code_state": "bz-tabdiff @ 6a10158 + uncommitted production main + test/golden_runner public model imports + test_public_model_imports.py",
+          "code_state": "bz-tabdiff @ 59ba1bb (was 6a10158 + production main + test/golden_runner public model imports) + test_public_model_imports.py",
           "environment": "SLURM 449231 A40 on bn082; Magic env unset; PYTHONDONTWRITEBYTECODE=1",
           "evidence": "Unit+B5: 112 passed, 1 deselected, 4 xfailed (includes public-vs-shim pin). Log: .worklog/logs/2026-12-01-tabdiff-step2-public-imports-unit.txt. Integration: 16 passed. Log: .worklog/logs/2026-12-01-tabdiff-step2-public-imports-integration.txt. tests/reference/tabdiff_original left on upstream import paths. Vendored re-exports remain as temporary shim."
         }
       ],
-      "checkpoint": "4217249",
+      "checkpoint": "59ba1bb",
       "blocker": null,
-      "next_action": "Public model path used by production main + tests/golden_runner (uncommitted). Next when asked: utils.py extract, or remove vendored model re-exports once unused, or commit/push. Do not amend 4217249/6a10158.",
+      "next_action": "Public model path bound in production + tests at 59ba1bb. Next when asked: utils.py extract, or remove unused vendored model re-exports. Do not amend 59ba1bb.",
       "notes": "2026-12-01 model/ extract landed in 4217249: canonical sources under midst_toolkit.models.tabdiff.model/{modules,diffusion,noise_schedule}.py; vendored tabdiff.modules.* / tabdiff.models.* are thin re-exports. Transformer folded into model/modules.py. Behavior-preserving layout only. Post-move suites green on 448748; full integration (16) green on A40 449231. Earlier predicate + re-pin evidence retained. 2026-12-01 follow-up: tabdiff/main.py now imports model symbols from midst_toolkit.models.tabdiff.model; thin tabdiff.* re-exports remain for tests. 2026-12-01 step 2: tests/golden_runner import midst_toolkit.models.tabdiff.model; added test_public_model_imports.py pin vs vendored re-exports."
     },
     {
@@ -381,7 +381,7 @@
       ],
       "checkpoint": "e4423c4",
       "blocker": null,
-      "next_action": "TD-C model/ extract verified at 4217249. Leave .magic artifacts intact; no new Magic GPU job.",
+      "next_action": "Public model imports at 59ba1bb. Leave .magic artifacts intact; no new Magic GPU job.",
       "notes": "Job 448424 on rtx6000_b2 ran .run_magic_quality.sh twice into .magic/run1 and .magic/run2, then compare_runs.py. DCR is not included. The committed pytest case still does not compare two runs; the pair evidence is the gitignored compare.json from this job. Job 448405 remains historical non-deterministic 2048-sample evidence only. The 1-epoch CPU probe remains a probe only."
     },
     {
@@ -430,7 +430,7 @@
       ],
       "checkpoint": "e4423c4 + uncommitted TD-B4 unit pins",
       "blocker": null,
-      "next_action": "TD-C model/ extract verified at 4217249. Leave .magic artifacts intact; no new Magic GPU job.",
+      "next_action": "Public model imports at 59ba1bb. Leave .magic artifacts intact; no new Magic GPU job.",
       "notes": "From the 2026-11-30 review of bbbdd96..e4423c4, corrected 2026-12-01 for the numeric-token scope conflict: desired NaN retention cannot be a passing assertion while integer detection TypeErrors first. Verified 2026-12-01 on cursor-agent 448748 after implementing pins: 54 passed, 4 xfailed. Resume claim limited to epoch parsing + live bundle load. Scores: D1 3.50, D2 4.00, coverage C5 strength 2, C2 strength 2. Reference snapshot tests/reference/tabdiff_original stays untouched. Earlier same-day step-5 inspection that saw edits-without-pytest is superseded by this verification entry."
     },
     {
@@ -464,7 +464,7 @@
       ],
       "checkpoint": "e4423c4 + uncommitted test_magic_quality.py (TD-B5 harness)",
       "blocker": null,
-      "next_action": "TD-C model/ extract verified at 4217249. Leave .magic artifacts intact; no new Magic GPU job.",
+      "next_action": "Public model imports at 59ba1bb. Leave .magic artifacts intact; no new Magic GPU job.",
       "notes": "Harness now requires best_ema for artifact runs, rejects invalid/sanitized latents before inverse, scores reloaded samples.csv, and refuses rmtree of protected .magic/run1/run2 (including resolved aliases). Non-artifact short path still labels final_live_weights and skips density/MLE/C2ST. GPU two-run evidence remains on TD-B3. Limitation: .run_magic_quality.sh still defaults ARTIFACT_DIR to .magic; harness will refuse to delete that protected root rather than wipe 448424 artifacts. 2026-12-01 short re-pin: unit path did not include this file; integration -m integration_test deselected the 7 unmarked harness tests and executed only test_magic_short_train_and_alpha_precision."
     },
     {
@@ -509,7 +509,7 @@
       ],
       "checkpoint": "audit @ 7a27ce3; follow-ups @ b920ef7",
       "blocker": null,
-      "next_action": "TD-C model/ extract verified at 4217249. Leave .magic artifacts intact; no new Magic GPU job.",
+      "next_action": "Public model imports at 59ba1bb. Leave .magic artifacts intact; no new Magic GPU job.",
       "notes": "Not a TD-C substitute. M7 invert-mask and M7b empty-batch hang (inconclusive); M7c sanitize-instead-of-drop killed by unit pin. B5 survived unit/nonintegration and was killed only by Magic integration InvalidLatentSamplesError. Follow-up 2026-12-01: test_sample_all_keeps_valid_rows_from_mixed_nan_batch now fail-fast caps sample() calls so M7-style inverted/empty filters fail instead of hanging. Follow-up 2026-12-01: added PowerMeanNoise_PerColumn.inverse_to_t round-trip unit pin (B5 gap). Follow-ups committed/pushed in b920ef7: sample_all empty-batch fail-fast pin, PowerMeanNoise_PerColumn.inverse_to_t round-trip pin, AlphaPrecision naive_only filter fix + test_alpha_precision_naive_filter.py."
     }
   ]

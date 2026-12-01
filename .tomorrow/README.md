@@ -19,11 +19,11 @@ Change-tracking policy: [`.agent/change_tracking.md`](../.agent/change_tracking.
 Copy from [PROMPT.md](PROMPT.md) (canonical paste block). Short form:
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ 4217249 (origin).
+Continue TabDiff on branch bz-tabdiff @ 59ba1bb (origin).
 Read .tomorrow/README.md (entire), then .agent/tasks/tasks.json and .agent/AGENT.md.
 Reconcile tracker with git status before acting.
 
-Status: TD-A/B/B2/B3/B4/B5/MUT/C verified. Gate C model/ extract is verified on 448748 but pushed at 4217249.
+Status: TD-A/B/B2/B3/B4/B5/MUT/C verified. Gate C model/ extract at 4217249; public import bind at 59ba1bb.
 Canonical model/: src/midst_toolkit/models/tabdiff/model/{modules,diffusion,noise_schedule}.py; old tabdiff.* paths are re-exports.
 Next: later layout moves (dataset/preprocessing/…) only if explicitly requested.
 Do not amend pushed commits. Stage only TabDiff-related paths. Ignore clavaddpm / tartan_federer / rebuttal noise.
