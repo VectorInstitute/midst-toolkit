@@ -1,9 +1,9 @@
 # TabDiff refactor — agent handoff (start here)
 
 **Updated:** 2026-12-01  
-**Branch:** `bz-tabdiff` @ `052069b` on `origin/bz-tabdiff`  
+**Branch:** `bz-tabdiff` @ `acc366b` on `origin/bz-tabdiff`  
 **Upstream pin:** MinkaiXu/TabDiff `@ 5ecdb33`  
-**Do not amend (pushed):** `2877428` (vendored source), , `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`, `16024b9`, `2b5f785`, `632d30b`, `0ef3b8d`, `052069b`  
+**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`, `16024b9`, `2b5f785`, `632d30b`, `0ef3b8d`, `052069b`, `acc366b`  
 Local tree may still have unrelated dirty files. Reconcile with `git status`. Older notes that say current HEAD is `e4423c4` are stale.
 
 This folder is the **forward plan** for continuing the TabDiff → TabSyn-layout refactor.  
@@ -306,7 +306,7 @@ Do **not** stage with TabDiff work unless asked:
 
 ## After you finish a session
 
-1. Keep the recorded `TD-C` / `TD-C-UTILS` / `TD-MUT` evidence; tip is `052069b` (utils extract after shim drop `2b5f785`). Later layout moves only when asked.
+1. Keep the recorded `TD-C` / `TD-C-UTILS` / `TD-MUT` evidence; tip is `acc366b` (utils extract `052069b` after shim drop `2b5f785`). Later layout moves only when asked.
 2. Append a short entry to `.worklog/YYYY-MM-DD.md`.
 3. Leave the next concrete `next_action` in the tracker: later layout moves only when explicitly requested.
 
