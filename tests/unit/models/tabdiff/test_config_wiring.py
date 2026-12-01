@@ -11,9 +11,9 @@ from tests.integration.models.tabdiff.path_helper import TABDIFF_DIR
 
 
 def _load_raw_config() -> dict:
-    import src
+    from midst_toolkit.models.tabdiff.config import load_config
 
-    return src.load_config(str(TABDIFF_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"))
+    return load_config(str(TABDIFF_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"))
 
 
 def test_load_config_wires_train_and_diffusion_from_toml(tabdiff_dir: Path) -> None:

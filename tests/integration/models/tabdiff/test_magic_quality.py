@@ -409,11 +409,10 @@ def _train_and_sample(
     keep_eval_checkpoints: bool,
 ):
     load_implementation()
+    from midst_toolkit.models.tabdiff.config import load_config
     from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
     from tabdiff.trainer import Trainer
     from utils_train import TabDiffDataset
-
-    import src
 
     impl_dir = load_implementation()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -427,7 +426,7 @@ def _train_and_sample(
         dequant_dist="none",
         int_dequant_factor=0,
     )
-    raw_config = src.load_config(str(impl_dir / "tabdiff" / "configs" / "tabdiff_configs.toml"))
+    raw_config = load_config(str(impl_dir / "tabdiff" / "configs" / "tabdiff_configs.toml"))
     batch_size = int(raw_config["train"]["main"]["batch_size"])
     batch_generator = torch.Generator()
     batch_generator.manual_seed(SEED)

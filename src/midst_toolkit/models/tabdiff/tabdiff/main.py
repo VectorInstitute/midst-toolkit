@@ -12,11 +12,10 @@ import wandb
 from tabdiff.metrics import TabMetrics
 from tabdiff.trainer import Trainer
 
+from midst_toolkit.models.tabdiff.config import load_config
 from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
 from torch.utils.data import DataLoader
 from utils_train import TabDiffDataset
-
-import src
 
 
 warnings.filterwarnings("ignore")
@@ -55,7 +54,7 @@ def main(args):
     ## Load configs
     curr_dir = os.path.dirname(os.path.abspath(__file__))
     config_path = f"{curr_dir}/configs/tabdiff_configs.toml"
-    raw_config = src.load_config(config_path)
+    raw_config = load_config(config_path)
 
     print(f"{args.mode.capitalize()} Mode is Enabled")
     num_samples_to_generate = None

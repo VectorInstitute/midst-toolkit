@@ -340,7 +340,7 @@
       ],
       "checkpoint": "632d30b (shim drop @ 2b5f785; public imports @ 59ba1bb; model extract @ 4217249)",
       "blocker": null,
-      "next_action": "Model extract / public bind / shim drop verified; TD-C-UTILS utils extract at 052069b. Later layout moves (dataset/…) only when asked. Do not amend 59ba1bb/5e1f13f/16024b9/2b5f785/632d30b/0ef3b8d/052069b/acc366b.",
+      "next_action": "Model extract / public bind / shim drop, TD-C-UTILS, and TD-C-CONFIG are verified. Before any dataset move, explicitly request and record a dataset/preprocessing boundary review. Do not amend 59ba1bb/5e1f13f/16024b9/2b5f785/632d30b/0ef3b8d/052069b/acc366b/bf696d5/13db5b9.",
       "notes": "2026-12-01 model/ extract landed in 4217249: canonical sources under midst_toolkit.models.tabdiff.model/{modules,diffusion,noise_schedule}.py. Transformer folded into model/modules.py. Behavior-preserving layout only. Post-move suites green on 448748; full integration (16) green on A40 449231. Earlier predicate + re-pin evidence retained. 2026-12-01 follow-up: tabdiff/main.py and tests/golden_runner import midst_toolkit.models.tabdiff.model (59ba1bb). 2026-12-01 step 3: deleted disposable vendored re-exports tabdiff.modules.{main_modules,transformer} and tabdiff.models.{unified_ctime_diffusion,noise_schedule}; test_public_model_imports now asserts public __module__ and ModuleNotFoundError for those shim paths. Historical verification entries below are frozen; do not rewrite for TD-C-UTILS."
     },
     {
@@ -415,8 +415,84 @@
       ],
       "checkpoint": "acc366b (utils extract @ 052069b)",
       "blocker": null,
-      "next_action": "STOP. Utils extract committed at 052069b (tip acc366b). Do not continue into dataset.py. Later layout moves only when explicitly requested. Do not amend 052069b/acc366b.",
+      "next_action": "Utils extract is complete at 052069b and TD-C-CONFIG is verified. Do not continue into dataset.py without a separately requested dataset/preprocessing boundary review; do not amend 052069b/acc366b.",
       "notes": "Behavior-preserving layout only. Compatibility aliases retained this increment (trainer.recover_data / trainer.split_num_cat_target / utils_train.update_ema are public objects). Out of scope: dataset/preprocess/concat_y_to_X, eval migration, TabSyn dedupe, bug fixes/xfail removal, golden regen, Magic 8000-epoch, tests/reference, commit/push."
+    },
+    {
+      "id": "TD-C-CONFIG",
+      "goal": "Gate C \u2014 extract TabDiff config helpers into public midst_toolkit.models.tabdiff.config",
+      "scope": "Move RawConfig, _replace, _CONFIG_NONE, unpack_config, pack_config, load_config, dump_config from vendored src/util.py into src/midst_toolkit/models/tabdiff/config.py without semantic cleanup. Wire main.py / golden_runner / test_train / test_magic_quality / test_config_wiring to public load_config. Keep src.util / src compatibility aliases as the same objects. Stop before dataset.py / preprocessing / pipeline.",
+      "depends_on": [
+        "TD-C-UTILS"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Canonical implementations live in midst_toolkit.models.tabdiff.config (TabDiff code moved, not TabSyn copies; tomli retained; __none__ sentinel retained)",
+        "Public config imports none of src, utils_train, tabdiff, dataset, preprocessing, pipeline, or model",
+        "src.util and src re-export load_config / dump_config / pack_config / unpack_config / _replace / _CONFIG_NONE as the same objects as public",
+        "main.py, golden_runner, test_train, test_magic_quality, test_config_wiring import load_config from public config; unused import src removed",
+        "Focused public-config pins cover fresh-process import, shipped TOML load, public==legacy dicts, alias identity, nested None pack/unpack, dump/load round-trip, sentinel, and __module__",
+        "Focused config tests + full TabDiff unit/B5 + integration suites pass with expected 4 xfails; no golden/Magic/reference edits"
+      ],
+      "changed_files": [
+        "src/midst_toolkit/models/tabdiff/config.py",
+        "src/midst_toolkit/models/tabdiff/src/util.py",
+        "src/midst_toolkit/models/tabdiff/tabdiff/main.py",
+        "tests/integration/models/tabdiff/golden_runner.py",
+        "tests/integration/models/tabdiff/test_train.py",
+        "tests/integration/models/tabdiff/test_magic_quality.py",
+        "tests/unit/models/tabdiff/test_config_wiring.py",
+        "tests/unit/models/tabdiff/test_public_config_imports.py",
+        ".agent/tasks/tasks.json",
+        ".worklog/2026-12-01.md"
+      ],
+      "verification": [
+        {
+          "criterion": "Invariants: leaf public config; no duplicate defs in util; aliases identical; tomli + __none__ retained",
+          "command": "AST/static inspection of config.py and src/util.py; focused pytest covers alias identity and sentinel",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 13db5b9 + uncommitted TD-C-CONFIG extract (config.py new; util rewired; consumers bound; test_public_config_imports.py). Unrelated dirty trees present and out of scope.",
+          "environment": "SLURM cursor-agent 448748; uv run CPU; Magic env unset",
+          "evidence": "static_ok: single defs of _replace/unpack/pack/load/dump in public config; none of those FunctionDefs remain in src/util.py; util imports the seven symbols from midst_toolkit.models.tabdiff.config; public config AST imports only pathlib/typing + tomli/tomli_w. Sentinel _CONFIG_NONE=='__none__'; dump_config still asserts load-after-write. Plausible wrongs: TabSyn tomllib copy; drop recursive list replace; drop dump assert; duplicate defs; public config importing src/model."
+        },
+        {
+          "criterion": "Focused config + public-import pin tests",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff/test_public_config_imports.py tests/unit/models/tabdiff/test_config_wiring.py -q -p no:cacheprovider",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 13db5b9 + uncommitted TD-C-CONFIG extract",
+          "environment": "srun --jobid=448748 --overlap -c 4; Magic unset; PYTHONDONTWRITEBYTECODE=1",
+          "evidence": "9 passed in 5.62s. Log: .worklog/logs/2026-12-01-tabdiff-tdc-config-focused.txt"
+        },
+        {
+          "criterion": "Full TabDiff unit+B5 harness after config extract",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q -p no:cacheprovider",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 13db5b9 + uncommitted TD-C-CONFIG extract",
+          "environment": "srun --jobid=448748 --overlap -c 4; Magic unset; PYTHONDONTWRITEBYTECODE=1",
+          "evidence": "125 passed, 1 deselected, 4 xfailed in 16.20s (+7 vs pre-extract 118 from public-config pin tests). Log: .worklog/logs/2026-12-01-tabdiff-tdc-config-unit.txt"
+        },
+        {
+          "criterion": "Full TabDiff integration after config extract",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/integration/models/tabdiff -q -p no:cacheprovider",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 13db5b9 + uncommitted TD-C-CONFIG extract",
+          "environment": "srun --jobid=448748 --overlap -c 4; Magic unset; PYTHONDONTWRITEBYTECODE=1",
+          "evidence": "16 passed, 2 warnings in 52.56s. Warnings: synthcity non-writable NumPy / torch.tensor copy construct on Magic short case. Log: .worklog/logs/2026-12-01-tabdiff-tdc-config-integration.txt"
+        },
+        {
+          "criterion": "Tracker validates after TD-C-CONFIG",
+          "command": "python .agent/tasks/validate_tasks.py",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 13db5b9 + uncommitted TD-C-CONFIG extract",
+          "environment": "SLURM cursor-agent 448748",
+          "evidence": "OK: 11 tasks. TD-C-CONFIG verified; TD-C / TD-C-UTILS historical evidence unchanged."
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "STOP. Config extract verified uncommitted on 13db5b9. Do not continue into dataset.py. Later layout moves only when explicitly requested. Commit/push only if asked.",
+      "notes": "Behavior-preserving layout only. Compatibility aliases retained (src.load_config / src.util.load_config / dump/pack/unpack are public objects; underscore names via src.util). Out of scope: dataset.py, toml move, TabSyn dedupe, bug fixes, golden regen, Magic 8000-epoch, tests/reference, commit/push."
     },
     {
       "id": "TD-B3",

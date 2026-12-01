@@ -202,11 +202,10 @@ def run_train_and_sample(
     """Train TabDiff for ``NUM_TRAIN_EPOCHS`` epochs and draw ``NUM_SAMPLES`` samples."""
     fixture = fixture or FIXTURES["berka"]
     impl_dir = load_implementation()
+    from midst_toolkit.models.tabdiff.config import load_config
     from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
     from tabdiff.trainer import Trainer
     from utils_train import TabDiffDataset
-
-    import src
 
     device = torch.device("cpu")
     with open(processed_dir / "info.json") as file:
@@ -225,7 +224,7 @@ def run_train_and_sample(
     train_loader = DataLoader(train_data, batch_size=BATCH_SIZE, shuffle=True, num_workers=0)
     d_numerical, categories = train_data.d_numerical, train_data.categories
 
-    raw_config = src.load_config(str(impl_dir / "tabdiff" / "configs" / "tabdiff_configs.toml"))
+    raw_config = load_config(str(impl_dir / "tabdiff" / "configs" / "tabdiff_configs.toml"))
     raw_config["unimodmlp_params"]["d_numerical"] = d_numerical
     raw_config["unimodmlp_params"]["categories"] = (categories + 1).tolist()
     raw_config["diffusion_params"]["scheduler"] = "power_mean_per_column"

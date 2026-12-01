@@ -16,14 +16,21 @@ from typing import Any, Callable, List, Dict, Type, Optional, Tuple, TypeVar, Un
 
 import __main__
 import numpy as np
-import tomli
-import tomli_w
 import torch
 import typing as ty
 
+from midst_toolkit.models.tabdiff.config import (
+    RawConfig,
+    _CONFIG_NONE,
+    _replace,
+    dump_config,
+    load_config,
+    pack_config,
+    unpack_config,
+)
+
 from . import env
 
-RawConfig = Dict[str, Any]
 Report = Dict[str, Any]
 T = TypeVar('T')
 
@@ -67,43 +74,6 @@ def update_training_log(training_log, data, metrics):
 
 def raise_unknown(unknown_what: str, unknown_value: Any):
     raise ValueError(f'Unknown {unknown_what}: {unknown_value}')
-
-
-def _replace(data, condition, value):
-    def do(x):
-        if isinstance(x, dict):
-            return {k: do(v) for k, v in x.items()}
-        elif isinstance(x, list):
-            return [do(y) for y in x]
-        else:
-            return value if condition(x) else x
-
-    return do(data)
-
-
-_CONFIG_NONE = '__none__'
-
-
-def unpack_config(config: RawConfig) -> RawConfig:
-    config = cast(RawConfig, _replace(config, lambda x: x == _CONFIG_NONE, None))
-    return config
-
-
-def pack_config(config: RawConfig) -> RawConfig:
-    config = cast(RawConfig, _replace(config, lambda x: x is None, _CONFIG_NONE))
-    return config
-
-
-def load_config(path: Union[Path, str]) -> Any:
-    with open(path, 'rb') as f:
-        return unpack_config(tomli.load(f))
-
-
-def dump_config(config: Any, path: Union[Path, str]) -> None:
-    with open(path, 'wb') as f:
-        tomli_w.dump(pack_config(config), f)
-    # check that there are no bugs in all these "pack/unpack" things
-    assert config == load_config(path)
 
 
 def load_json(path: Union[Path, str], **kwargs) -> Any:

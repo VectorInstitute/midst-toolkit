@@ -33,11 +33,10 @@ def scratch_dir(tmp_path: Path) -> Path:
 def _build_train_stack(processed_dir: Path, fixture: golden_runner.Fixture, ckpt_dir: Path, result_dir: Path):
     """Construct diffusion + Trainer from processed fixture data (CPU, golden protocol flags)."""
     load_implementation()
+    from midst_toolkit.models.tabdiff.config import load_config
     from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
     from tabdiff.trainer import Trainer
     from utils_train import TabDiffDataset
-
-    import src
 
     impl_dir = load_implementation()
     device = torch.device("cpu")
@@ -62,7 +61,7 @@ def _build_train_stack(processed_dir: Path, fixture: golden_runner.Fixture, ckpt
     )
     d_numerical, categories = train_data.d_numerical, train_data.categories
 
-    raw_config = src.load_config(str(impl_dir / "tabdiff" / "configs" / "tabdiff_configs.toml"))
+    raw_config = load_config(str(impl_dir / "tabdiff" / "configs" / "tabdiff_configs.toml"))
     raw_config["unimodmlp_params"]["d_numerical"] = d_numerical
     raw_config["unimodmlp_params"]["categories"] = (categories + 1).tolist()
     raw_config["diffusion_params"]["scheduler"] = "power_mean_per_column"
