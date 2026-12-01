@@ -231,24 +231,78 @@ def test_sample_all_honors_count_smaller_than_batch(tabdiff_dir: Path) -> None:
     assert samples.shape[1] == 2 + 2  # d_numerical + n_cat
 
 
-def test_sample_all_drops_rows_that_contain_nan(tabdiff_dir: Path) -> None:
-    """keep_nan_samples=False discards NaN rows and keeps sampling until the count is met."""
+def test_sample_all_keeps_valid_rows_from_mixed_nan_batch(tabdiff_dir: Path) -> None:
+    """keep_nan_samples=False retains non-NaN rows in order and tops up only the shortfall.
+
+    Distinct nonzero sentinels detect an incorrect implementation that drops the whole
+    first batch and fills solely from later batches.
+    """
     device = torch.device("cpu")
     diffusion, _, _ = _tiny_diffusion(device)
     produced: list[torch.Tensor] = []
 
     def fake_sample(num_samples: int) -> torch.Tensor:
-        rows = torch.zeros(num_samples, 4)
         if not produced:
-            rows[0, 0] = torch.nan
+            rows = torch.tensor(
+                [
+                    [1.0, 2.0, 3.0, 4.0],
+                    [torch.nan, 0.0, 0.0, 0.0],
+                    [5.0, 6.0, 7.0, 8.0],
+                    [9.0, 10.0, 11.0, 12.0],
+                ]
+            )
+        else:
+            rows = torch.tensor(
+                [
+                    [13.0, 14.0, 15.0, 16.0],
+                    [17.0, 18.0, 19.0, 20.0],
+                    [21.0, 22.0, 23.0, 24.0],
+                    [25.0, 26.0, 27.0, 28.0],
+                ]
+            )
         produced.append(rows.clone())
         return rows
 
     diffusion.sample = fake_sample  # type: ignore[method-assign]
     samples = diffusion.sample_all(num_samples=4, batch_size=4, keep_nan_samples=False)
     assert len(produced) == 2
-    assert samples.shape == (4, 4)
-    assert not torch.isnan(samples).any()
+    expected = torch.tensor(
+        [
+            [1.0, 2.0, 3.0, 4.0],
+            [5.0, 6.0, 7.0, 8.0],
+            [9.0, 10.0, 11.0, 12.0],
+            [13.0, 14.0, 15.0, 16.0],
+        ]
+    )
+    assert torch.equal(samples, expected)
+    # Dropping the entire first batch would yield only second-batch rows.
+    assert not torch.equal(
+        samples,
+        torch.tensor(
+            [
+                [13.0, 14.0, 15.0, 16.0],
+                [17.0, 18.0, 19.0, 20.0],
+                [21.0, 22.0, 23.0, 24.0],
+                [25.0, 26.0, 27.0, 28.0],
+            ]
+        ),
+    )
+
+
+def test_best_checkpoints_not_written_when_loop_ends_at_epoch_4000(
+    tabdiff_dir: Path, tmp_path: Path
+) -> None:
+    """curr_epoch == 4000 is not past the gate; neither best_model_* nor best_ema_model_* write."""
+    device = torch.device("cpu")
+    torch.manual_seed(0)
+    diffusion, categories, d_numerical = _tiny_diffusion(device)
+    trainer, _, ckpt_dir = _make_trainer(diffusion, categories, d_numerical, tmp_path, steps=4000)
+    trainer.curr_epoch = 3999
+    trainer.run_loop()
+
+    assert trainer.curr_epoch == 4000
+    assert not list(ckpt_dir.glob("best_model_*.pt"))
+    assert not list(ckpt_dir.glob("best_ema_model_*.pt"))
 
 
 def test_best_checkpoints_write_live_and_ema_weights_after_epoch_4000(tabdiff_dir: Path, tmp_path: Path) -> None:
@@ -281,35 +335,40 @@ def test_best_checkpoints_write_live_and_ema_weights_after_epoch_4000(tabdiff_di
 
 
 def test_trainer_ckpt_path_resumes_at_epoch_encoded_in_filename(tabdiff_dir: Path, tmp_path: Path) -> None:
-    """Trainer(ckpt_path=model_7.pt) loads the bundle and continues at epoch 7."""
+    """model_7.pt and best_ema_model_*_7.pt parse epoch 7 and load live denoise + schedules.
+
+    Claim is limited to filename epoch parsing and loading into the live diffusion
+    bundle fields. Does not claim exact training resumption or repaired EMA init.
+    """
     device = torch.device("cpu")
     torch.manual_seed(0)
     source, categories, d_numerical = _tiny_diffusion(device)
-    ckpt = tmp_path / "model_7.pt"
-    torch.save(
-        {
-            "denoise_fn": source._denoise_fn.state_dict(),
-            "num_schedule": source.num_schedule.state_dict(),
-            "cat_schedule": source.cat_schedule.state_dict(),
-        },
-        ckpt,
-    )
-    fresh, _, _ = _tiny_diffusion(device)
-    trainer, logger, _ = _make_trainer(
-        fresh,
-        categories,
-        d_numerical,
-        tmp_path / "resume",
-        steps=8,
-        ckpt_path=str(ckpt),
-    )
-    assert trainer.curr_epoch == 7
-    loaded = torch.load(ckpt, map_location=device, weights_only=False)
-    assert _same_state(trainer.diffusion._denoise_fn.state_dict(), loaded["denoise_fn"])
-    assert _same_state(trainer.diffusion.num_schedule.state_dict(), loaded["num_schedule"])
-    assert _same_state(trainer.diffusion.cat_schedule.state_dict(), loaded["cat_schedule"])
+    bundle = {
+        "denoise_fn": source._denoise_fn.state_dict(),
+        "num_schedule": source.num_schedule.state_dict(),
+        "cat_schedule": source.cat_schedule.state_dict(),
+    }
 
-    trainer.run_loop()
-    epochs = [event["epoch"] for event in logger.events if "epoch" in event]
-    assert epochs == [8]
-    assert trainer.curr_epoch == 8
+    for ckpt_name in ("model_7.pt", "best_ema_model_1.2500_7.pt"):
+        ckpt = tmp_path / ckpt_name
+        torch.save(bundle, ckpt)
+        fresh, _, _ = _tiny_diffusion(device)
+        trainer, logger, _ = _make_trainer(
+            fresh,
+            categories,
+            d_numerical,
+            tmp_path / f"resume_{ckpt_name}",
+            steps=8,
+            ckpt_path=str(ckpt),
+        )
+        assert trainer.curr_epoch == 7, ckpt_name
+        loaded = torch.load(ckpt, map_location=device, weights_only=False)
+        assert _same_state(trainer.diffusion._denoise_fn.state_dict(), loaded["denoise_fn"]), ckpt_name
+        assert _same_state(trainer.diffusion.num_schedule.state_dict(), loaded["num_schedule"]), ckpt_name
+        assert _same_state(trainer.diffusion.cat_schedule.state_dict(), loaded["cat_schedule"]), ckpt_name
+
+        if ckpt_name == "model_7.pt":
+            trainer.run_loop()
+            epochs = [event["epoch"] for event in logger.events if "epoch" in event]
+            assert epochs == [8]
+            assert trainer.curr_epoch == 8

@@ -28,6 +28,7 @@ def process_dataset(tabdiff_dir: Path):
 @pytest.mark.xfail(
     reason="process_data writes type/max/min on column_info itself; per-column dicts stay empty",
     strict=True,
+    raises=KeyError,
 )
 def test_column_info_stores_stats_on_each_column(process_dataset, tmp_path: Path) -> None:
     name = "tiny_colinfo"
@@ -85,6 +86,7 @@ def test_process_dataset_has_no_debugger_breakpoints(process_dataset) -> None:
 @pytest.mark.xfail(
     reason="dataset_from_csv passes n_classes as task_type and omits the n_classes argument",
     strict=True,
+    raises=TypeError,
 )
 def test_dataset_from_csv_separates_features_and_records_task_type(tabdiff_dir: Path, tmp_path: Path) -> None:
     import src.data as tabdiff_data
@@ -118,6 +120,7 @@ def test_dataset_from_csv_separates_features_and_records_task_type(tabdiff_dir: 
 @pytest.mark.xfail(
     reason="cat_encode(encoding='counter') uses encoder before it is assigned, then calls .values on an array",
     strict=True,
+    raises=UnboundLocalError,
 )
 def test_cat_encode_counter_returns_numeric_codes(tabdiff_dir: Path) -> None:
     import src.data as tabdiff_data

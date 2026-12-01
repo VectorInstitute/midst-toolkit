@@ -47,10 +47,8 @@ def test_dequant_beta_round_trip_restores_ints(tabdiff_dir: Path) -> None:
     assert np.all(delta >= -0.5)
     assert np.all(delta < 0.5)
     restored = dq.inverse_transform(noised.copy())
-    np.testing.assert_allclose(restored[:, [0, 2]], np.rint(noised[:, [0, 2]]))
-    interior = (delta > -0.5) & (delta < 0.5)
-    assert np.any(interior)
-    np.testing.assert_allclose(restored[:, [0, 2]][interior], X[:, [0, 2]][interior])
+    # Compare to the original integers, not np.rint(noised).
+    np.testing.assert_allclose(restored[:, [0, 2]], X[:, [0, 2]])
     np.testing.assert_allclose(restored[:, 1], X[:, 1])
 
 

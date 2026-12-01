@@ -1,0 +1,15 @@
+=== TabDiff short-budget UNIT re-pin ===
+date=2026-12-01T11:17:03-05:00
+host=blogin02
+job=448748
+cwd=/h/behnzaman/midst-toolkit
+rev=e4423c4f5968307c81e0158fcb580b8486bb3ca6
+branch=bz-tabdiff
+command: env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/unit/models/tabdiff -m "not integration_test" -q --tb=line
+
+bn104
+NODE_OK
+MAGIC_EPOCHS=<unset> MAGIC_SAMPLES=<unset> MAGIC_ARTIFACT=<unset>
+........................x.xx.......................x......               [100%]
+54 passed, 4 xfailed in 11.48s
+exit=0

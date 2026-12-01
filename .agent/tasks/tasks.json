@@ -1,0 +1,426 @@
+{
+  "version": 1,
+  "updated": "2026-12-01",
+  "notes": "Live task state for multi-increment agent work. Narrative: .worklog/ and .tomorrow/. Do not fabricate progress.",
+  "tasks": [
+    {
+      "id": "W-01",
+      "goal": "Adopt agent change-tracking workflow in this repository",
+      "scope": "Agent rules, .agent tracker, validator, and live records for authorized TabDiff gates \u2014 no application refactor",
+      "depends_on": [],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Active instruction source points to one coherent tracking policy",
+        "Canonical tracking location and update cadence are documented",
+        "Live items identify scope, acceptance, dependencies, owner, evidence, blockers, next_action",
+        "Validator accepts tasks.json (unique IDs, resolvable deps, no cycles)",
+        "Completion is distinguished from partial implementation and stale evidence"
+      ],
+      "changed_files": [
+        ".agent/change_tracking.md",
+        ".agent/tasks/tasks.json",
+        ".agent/tasks/validate_tasks.py",
+        ".agent/tasks/README.md",
+        ".agent/AGENT.md",
+        ".worklog/README.md",
+        ".cursor/rules/agent-change-tracking.mdc"
+      ],
+      "verification": [
+        {
+          "criterion": "Validator accepts tasks.json",
+          "command": "python .agent/tasks/validate_tasks.py",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 2d06636 + uncommitted .agent/ .worklog/README.md + local .cursor/rules (gitignored)",
+          "environment": "SLURM cursor-agent 446294",
+          "evidence": "OK: 4 tasks (W-01, TD-A, TD-B, TD-C)"
+        },
+        {
+          "criterion": "Policy discoverable from AGENT.md and Cursor rule",
+          "command": "grep -n change_tracking .agent/AGENT.md && test -f .cursor/rules/agent-change-tracking.mdc",
+          "result": "passed",
+          "code_state": "same as validator check",
+          "environment": "SLURM cursor-agent 446294",
+          "evidence": "AGENT.md links change_tracking.md; cursor rule present locally"
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Use tracker for Gate A (TD-A); commit .agent/ when asked (not .cursor/ \u2014 gitignored)",
+      "notes": "Adoption task for Agent_Change_Tracking_Implementation_Handoff. .cursor/ is gitignored; durable policy lives under .agent/. No CI hook added."
+    },
+    {
+      "id": "TD-A",
+      "goal": "Gate A \u2014 re-run non-TabDiff baseline and compare to 2026-11-26 record",
+      "scope": "ruff, format, mypy, unit (ignore tabdiff), tabsyn + clavaddpm integration; do not fix known unrelated failures as TabDiff work",
+      "depends_on": [],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Current pass/fail table recorded next to .tomorrow/pre-change-check-baseline.md",
+        "Every failure is either a known baseline issue or newly diagnosed"
+      ],
+      "changed_files": [
+        ".tomorrow/gate-a-rerun-2026-11-30.md"
+      ],
+      "verification": [
+        {
+          "criterion": "Gate A command suite compared to 2026-11-26 baseline",
+          "command": "uv run ruff check src/midst_toolkit --extend-exclude src/midst_toolkit/models/tabdiff/**; uv run ruff format --check --force-exclude --exclude src/midst_toolkit/models/tabdiff/** --exclude mypy_disallow_legacy_types.py --exclude *.ipynb src/midst_toolkit; uv run sh ./run_mypy.sh; uv run pytest tests/unit -q --ignore=tests/unit/models/tabdiff; uv run pytest tests/integration/models/tabsyn -q; uv run pytest tests/integration/models/clavaddpm -q",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ bbbdd96 (origin/bz-tabdiff). TabDiff sources clean. Dirty and included: common/config.py, clavaddpm dataset/dataset_utils/train + unit test, tartan_federer attack and examples",
+          "environment": "SLURM cursor-agent 448273, CPU node bn104, 4 CPUs, 128G",
+          "evidence": ".tomorrow/gate-a-rerun-2026-11-30.md. ruff check pass; ruff format fail (tartan only, 93 formatted); mypy pass 132; unit 1 failed 190 passed (alpha_precision 0.9730001702852278, mlp passed on CPU); tabsyn 1 passed; clavaddpm 2 failed 4 passed (clustering_reload 1.0 vs 0.0; synthesize trans (142, 8) vs expected (145, 8); train_multi_table passed)"
+        }
+      ],
+      "checkpoint": "bbbdd96",
+      "blocker": null,
+      "next_action": "TD-C: one model/ extract after an optional TabDiff suite re-pin if the tree drifts",
+      "notes": "Comparison accepts known failures. CPU vs A40: mlp passed; alpha value matches CPU job 445711; Clava train_multi_table passed and synthesize shape was (142, 8) rather than the A40 (139, 8). Dirty Clava defaults do not change the integration path. Do not fix these as TabDiff work."
+    },
+    {
+      "id": "TD-B",
+      "goal": "Gate B \u2014 TabDiff characterization (unit + goldens) before layout moves",
+      "scope": "Vendored upstream-shaped TabDiff under src/midst_toolkit/models/tabdiff/; berka + diabetes fixtures; golden protocol seed 0 CPU",
+      "depends_on": [],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "TabDiff unit tests pass under not integration_test",
+        "TabDiff integration goldens + determinism pass",
+        "Import boundary resolves vendored tabdiff under pytest",
+        "Evidence note recorded for restart"
+      ],
+      "changed_files": [],
+      "verification": [
+        {
+          "criterion": "Unit TabDiff suite",
+          "command": "uv run pytest tests/unit/models/tabdiff -m \"not integration_test\" -q",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 2d06636 + Phase 0b uncommitted tests (test_config_wiring, test_train); later diabetes/encoder/DCR work claimed re-green in .worklog/2026-11-27.md",
+          "environment": "SLURM cursor-agent 446294 CPU; torch CPU",
+          "evidence": ".tomorrow/README.md TD-B summary; historically 38\u219239 unit @ phase0/0b"
+        },
+        {
+          "criterion": "Integration TabDiff suite",
+          "command": "uv run pytest tests/integration/models/tabdiff -m integration_test -q",
+          "result": "passed",
+          "code_state": "same as unit criterion",
+          "environment": "SLURM cursor-agent 446294 CPU",
+          "evidence": ".tomorrow/README.md TD-B summary; historically 6\u21928 integration (goldens + reload \u00d7 berka/diabetes)"
+        },
+        {
+          "criterion": "Short-budget unit re-pin after B4/B5 (current)",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/unit/models/tabdiff -m \"not integration_test\" -q --tb=line",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + uncommitted TD-B4 unit pins (test_checkpoint.py, test_dequant.py, test_known_bugs.py, test_preprocess.py) + uncommitted TD-B5 test_magic_quality.py. Unrelated dirty trees present and out of scope.",
+          "environment": "SLURM cursor-agent 448748 RUNNING on bn104, partition cpu_b2, 4 CPU, 128G; torch 2.13.0+cu130 CPU via uv run. TABDIFF_MAGIC_EPOCHS/SAMPLES/ARTIFACT_DIR unset (explicit env -u). .run_magic_quality.sh not invoked. .magic/run1 and .magic/run2 intact.",
+          "evidence": "54 passed, 4 xfailed in 11.48s. Collected 58. Xfails: column_info KeyError; dataset_from_csv TypeError; counter UnboundLocalError; numeric '?' desired-NaN TypeError. B4 pins executed (mixed-NaN sample_all, best_ema resume, epoch-4000 negative gate, beta inverse, numeric/categorical '?'). B5 unmarked harness tests live under tests/integration/.../test_magic_quality.py and are NOT selected by this unit path. Log: .worklog/logs/2026-12-01-tabdiff-repin-unit.txt"
+        },
+        {
+          "criterion": "Short-budget integration re-pin after B4/B5 (current)",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/integration/models/tabdiff -m integration_test -q --tb=short",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + uncommitted TD-B4 unit pins (test_checkpoint.py, test_dequant.py, test_known_bugs.py, test_preprocess.py) + uncommitted TD-B5 test_magic_quality.py. Unrelated dirty trees present and out of scope.",
+          "environment": "SLURM cursor-agent 448748 RUNNING on bn104, partition cpu_b2, 4 CPU, 128G; torch 2.13.0+cu130 CPU via uv run. TABDIFF_MAGIC_EPOCHS/SAMPLES/ARTIFACT_DIR unset (explicit env -u). .run_magic_quality.sh not invoked. .magic/run1 and .magic/run2 intact.",
+          "evidence": "9 passed, 7 deselected in 54.36s. Selected: goldens berka/diabetes (preprocess, train/sample match, determinism), checkpoint reload berka/diabetes, Magic short case. Magic: device=cpu epochs=2 samples=128 checkpoint=final_live_weights temporary pytest artifacts; Total 19020; first_loss=2.1467 last_loss=2.0359 alpha_precision=0.787176724137931 beta_recall=0.04166666666666663. Deselected (unmarked B5 harness): test_seed_enables_strict_deterministic_algorithms, test_default_magic_plan_is_short_budget_without_expensive_metrics, test_artifact_missing_best_ema_fails_before_sampling, test_load_bundle_applies_denoiser_and_both_schedules, test_reject_invalid_and_sanitized_latent_rows_before_inverse, test_artifact_scoring_uses_reloaded_samples_csv, test_safe_cleanup_refuses_protected_magic_paths \u2014 prior TD-B5 verification on 448748 remains current for those. Log: .worklog/logs/2026-12-01-tabdiff-repin-integration.txt"
+        }
+      ],
+      "checkpoint": "e4423c4 + uncommitted TD-B4/B5 test pins (re-pin 2026-12-01)",
+      "blocker": null,
+      "next_action": "TD-C may begin: executable comparison predicate, then one model/ extract. Do not refresh goldens.",
+      "notes": "Import shadow fixed via path_helper. Protocol: seed 0, CPU, batch 32, 2 epochs, 20 samples, per-column schedulers. Sole import site: golden_runner.py. 2026-12-01 re-pin: unit 54 passed/4 xfailed; integration 9 passed/7 deselected (B5 unmarked harness deselected by -m integration_test; Magic short path ran)."
+    },
+    {
+      "id": "TD-B2",
+      "goal": "Lock the TabDiff unit-test gaps called out against the design invariants",
+      "scope": "Unit tests only under tests/unit/models/tabdiff. No production changes and no golden refresh. Known bugs stay xfail until a separate fix.",
+      "depends_on": [],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Binclass target layout, mask-free samples, NaN-row dropping, best-checkpoint writes, and ckpt_path resume are asserted",
+        "dcr datanames raise from tabdiff.main, and a missed category increments the split seed past 1234",
+        "beta and round dequantizers round-trip integer columns",
+        "column_info, dataset_from_csv, and counter encoding stay pinned with strict xfail; process_dataset.py has no pdb breakpoint",
+        "TabDiff unit suite passes under not integration_test"
+      ],
+      "changed_files": [
+        "tests/unit/models/tabdiff/test_checkpoint.py",
+        "tests/unit/models/tabdiff/test_dataset.py",
+        "tests/unit/models/tabdiff/test_dequant.py",
+        "tests/unit/models/tabdiff/test_diffusion_helpers.py",
+        "tests/unit/models/tabdiff/test_preprocess.py",
+        "tests/unit/models/tabdiff/test_recover.py",
+        "tests/unit/models/tabdiff/test_known_bugs.py",
+        "tests/unit/models/tabdiff/test_main_guard.py"
+      ],
+      "verification": [
+        {
+          "criterion": "TabDiff unit suite, including strict xfails for the four known bugs",
+          "command": "uv run pytest tests/unit/models/tabdiff -m \"not integration_test\" -q --tb=line",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ bbbdd96 plus uncommitted unit tests listed in changed_files",
+          "environment": "SLURM cursor-agent 448273, CPU node bn104, torch CPU",
+          "evidence": "49 passed, 4 xfailed in 12.48s. --runxfail confirmed column_info KeyError, set_trace still present, Dataset missing n_classes, and counter encoder UnboundLocalError."
+        },
+        {
+          "criterion": "Debugger breakpoints removed; remaining three bugs still xfail",
+          "command": "uv run pytest tests/unit/models/tabdiff -m \"not integration_test\" -q --tb=line",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ bbbdd96 plus uncommitted process_dataset.py debugger removal and unit tests",
+          "environment": "SLURM cursor-agent 448273, CPU node bn104, torch CPU",
+          "evidence": "50 passed, 3 xfailed in 12.66s. test_process_dataset_has_no_debugger_breakpoints passed. column_info, dataset_from_csv, and counter encoding remain xfailed."
+        },
+        {
+          "criterion": "Unit suite on the committed revision",
+          "command": "uv run pytest tests/unit/models/tabdiff -m \"not integration_test\" -q --tb=line",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4. Unrelated dirty files were present and outside this run.",
+          "environment": "SLURM cursor-agent 448273, CPU, torch CPU. TABDIFF_MAGIC_EPOCHS, TABDIFF_MAGIC_SAMPLES, and TABDIFF_MAGIC_ARTIFACT_DIR unset.",
+          "evidence": "50 passed, 3 xfailed in 12.83s. --runxfail: column_info KeyError 'type'; dataset_from_csv TypeError missing n_classes; counter UnboundLocalError on encoder."
+        }
+      ],
+      "checkpoint": "e4423c4",
+      "blocker": null,
+      "next_action": "Do not remove the three xfails here. Harden the pins in TD-B4.",
+      "notes": "Integration goldens were not re-run. pdb.set_trace calls were removed from src process_dataset.py; tests/reference/tabdiff_original still has the upstream copies. test_main_guard stubs tabdiff.metrics only for the import, because prdc is not installed, then drops the stub. 2026-11-30 review: suite is green at e4423c4 and the pins are ship-with-fixes. Follow-ups are TD-B4 and TD-B5. e4423c4 also changes eval/mle/mle.py; that file is not in changed_files."
+    },
+    {
+      "id": "TD-C",
+      "goal": "Gate C — first layout move toward tabsyn-shaped package (model/)",
+      "scope": "Implement a read-only gate for the saved 8000-epoch Magic comparison, then extract model/modules.py, model/diffusion.py, model/noise_schedule.py from vendored tabdiff/; retarget imports; stop after first green move.",
+      "depends_on": [
+        "TD-A",
+        "TD-B",
+        "TD-B3",
+        "TD-B4",
+        "TD-B5"
+      ],
+      "owner": "primary",
+      "status": "in_progress",
+      "acceptance": [
+        "TD-B3, TD-B4, and TD-B5 are verified (not merely recorded) before the model/ extract begins.",
+        "Before the extract, re-pin short-budget TabDiff unit + integration with TABDIFF_MAGIC_EPOCHS / TABDIFF_MAGIC_SAMPLES / TABDIFF_MAGIC_ARTIFACT_DIR unset.",
+        "An executable comparison predicate rejects empty checkpoint inventories, zero matched counts, missing required checkpoints, tensor/value mismatches, and false equality. Job 448424 evidence remains valid and nonempty (10 matching pairs, identical samples, zero quality/metric diffs); the comparator's general empty-inventory weakness does not imply that completed comparison was empty.",
+        "Package exposes midst_toolkit.models.tabdiff.model without behavior change",
+        "TabDiff unit + integration suites pass after the move",
+        "No intentional bug-fix or golden refresh in the move commit"
+      ],
+      "changed_files": [
+        "tests/integration/models/tabdiff/check_magic_comparison.py",
+        "tests/unit/models/tabdiff/test_magic_comparison.py"
+      ],
+      "verification": [
+        {
+          "criterion": "Dependencies TD-B3/B4/B5 verified before start",
+          "command": "python .agent/tasks/validate_tasks.py && python -c \"import json; t={x['id']:x for x in json.load(open('.agent/tasks/tasks.json'))['tasks']}; assert all(t[i]['status']=='verified' for i in ('TD-B3','TD-B4','TD-B5'))\"",
+          "result": "blocked",
+          "code_state": "bz-tabdiff @ e4423c4 + verified uncommitted TD-B4 unit pins (test_checkpoint.py, test_dequant.py, test_known_bugs.py, test_preprocess.py). tests/integration/models/tabdiff/test_magic_quality.py unchanged vs HEAD. Unrelated dirty trees present and out of scope.",
+          "environment": "cursor-agent SLURM 448748 RUNNING on bn104, partition cpu_b2, 4 CPU, 128G. Magic env overrides confirmed unset. Step-5 suites not executed.",
+          "evidence": "Dependencies incomplete: TD-B3=verified, TD-B4=verified (54 passed / 4 xfailed on 448748), TD-B5=in_progress with harness verification not_run. Re-pin and model/ extract not started."
+        },
+        {
+          "criterion": "Short-budget unit+integration re-pin before model/ extract",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/unit/models/tabdiff -m \"not integration_test\" -q && env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/integration/models/tabdiff -m integration_test -q",
+          "result": "blocked",
+          "code_state": "bz-tabdiff @ e4423c4 + verified uncommitted TD-B4 unit pins (test_checkpoint.py, test_dequant.py, test_known_bugs.py, test_preprocess.py). tests/integration/models/tabdiff/test_magic_quality.py unchanged vs HEAD. Unrelated dirty trees present and out of scope.",
+          "environment": "cursor-agent SLURM 448748 RUNNING on bn104, partition cpu_b2, 4 CPU, 128G. Magic env overrides confirmed unset. Step-5 suites not executed.",
+          "evidence": "Not executed. Prerequisite failure: TD-B5 unfinished (B3/B4 verified). Intended commands remain the env -u TABDIFF_MAGIC_* unit + integration suite pair. Markers inspected: integration cases in test_golden/test_train/test_magic_quality; Magic defaults 2 epochs / 128 samples; .run_magic_quality.sh not invoked."
+        },
+        {
+          "criterion": "Executable comparison predicate rejects empty/zero/missing/mismatch/false-equal cases",
+          "command": "srun --jobid=448748 --overlap --ntasks=1 --cpus-per-task=1 --chdir=/fs02/home/behnzaman/midst-toolkit env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q --tb=line -p no:cacheprovider",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + verified uncommitted TD-B4 unit pins and TD-B5 test_magic_quality.py + new check_magic_comparison.py and test_magic_comparison.py. No model/ extraction or production model changes.",
+          "environment": "SLURM cursor-agent 448748 on bn104; srun --overlap --ntasks=1 --cpus-per-task=1; uv run on CPU; PYTHONDONTWRITEBYTECODE=1; Magic overrides unset for pytest. Existing .magic outputs only read.",
+          "evidence": "110 passed, 1 deselected, 4 xfailed in 14.76s, including 49 new saved-report cases and all 7 unmarked B5 tests. Cases reject vacuous equality, required-checkpoint omissions, invalid best epochs, incomplete/duplicate rows, zero/Boolean counts, mismatches, nonfinite deltas, false flags, malformed/missing evidence, and missing/different artifact hash facts. CLI exit status tested under python -O with input bytes preserved. Log: .worklog/logs/2026-12-01-tabdiff-comparison-unit-harness.txt. Earlier 46-case focused run passed in 0.78s before adding three boundary cases."
+        },
+        {
+          "criterion": "TabDiff unit + integration after first move",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q && env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/integration/models/tabdiff -m integration_test -q",
+          "result": "not_run",
+          "code_state": null,
+          "environment": null,
+          "evidence": null
+        },
+        {
+          "criterion": "Dependencies TD-B3/B4/B5 verified before start (current)",
+          "command": "python .agent/tasks/validate_tasks.py && python -c \"import json; t={x['id']:x for x in json.load(open('.agent/tasks/tasks.json'))['tasks']}; assert all(t[i]['status']=='verified' for i in ('TD-B3','TD-B4','TD-B5'))\"",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + uncommitted TD-B4 unit pins (test_checkpoint.py, test_dequant.py, test_known_bugs.py, test_preprocess.py) + uncommitted TD-B5 test_magic_quality.py. Unrelated dirty trees present and out of scope.",
+          "environment": "SLURM cursor-agent 448748 RUNNING on bn104, partition cpu_b2, 4 CPU, 128G; torch 2.13.0+cu130 CPU via uv run. TABDIFF_MAGIC_EPOCHS/SAMPLES/ARTIFACT_DIR unset (explicit env -u). .run_magic_quality.sh not invoked. .magic/run1 and .magic/run2 intact.",
+          "evidence": "TD-B3=verified (job 448424), TD-B4=verified (54/4 xfailed), TD-B5=verified (7 unmarked harness previously on 448748). No model/ extract started this session."
+        },
+        {
+          "criterion": "Short-budget unit+integration re-pin before model/ extract (current)",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/unit/models/tabdiff -m \"not integration_test\" -q --tb=line && env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/integration/models/tabdiff -m integration_test -q --tb=short",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + uncommitted TD-B4 unit pins (test_checkpoint.py, test_dequant.py, test_known_bugs.py, test_preprocess.py) + uncommitted TD-B5 test_magic_quality.py. Unrelated dirty trees present and out of scope.",
+          "environment": "SLURM cursor-agent 448748 RUNNING on bn104, partition cpu_b2, 4 CPU, 128G; torch 2.13.0+cu130 CPU via uv run. TABDIFF_MAGIC_EPOCHS/SAMPLES/ARTIFACT_DIR unset (explicit env -u). .run_magic_quality.sh not invoked. .magic/run1 and .magic/run2 intact.",
+          "evidence": "Unit: 54 passed, 4 xfailed in 11.48s (B4 pins present; B5 unmarked harness not under unit path). Integration: 9 passed, 7 deselected in 54.36s (goldens + reload + Magic short; B5 unmarked harness deselected). Magic epochs=2 samples=128 final_live_weights temporary artifacts. Logs: .worklog/logs/2026-12-01-tabdiff-repin-unit.txt and .worklog/logs/2026-12-01-tabdiff-repin-integration.txt. Historical blocked step-5 entries retained above."
+        },
+        {
+          "criterion": "Saved job 448424 comparison passes the read-only 8000-epoch evidence gate",
+          "command": "srun --jobid=448748 --overlap --ntasks=1 --cpus-per-task=1 --chdir=/fs02/home/behnzaman/midst-toolkit env PYTHONDONTWRITEBYTECODE=1 uv run python -m tests.integration.models.tabdiff.check_magic_comparison tests/integration/models/tabdiff/.magic/compare.json",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + verified uncommitted TD-B4 unit pins and TD-B5 test_magic_quality.py + new check_magic_comparison.py and test_magic_comparison.py. No model/ extraction or production model changes.",
+          "environment": "SLURM cursor-agent 448748 on bn104; srun --overlap --ntasks=1 --cpus-per-task=1; uv run on CPU; PYTHONDONTWRITEBYTECODE=1; Magic overrides unset for pytest. Existing .magic outputs only read.",
+          "evidence": "Exit 0: PASS: 10 checkpoint pairs; samples, quality, metrics, and artifact hashes match. Checks recorded counts/hashes only; no tensor reload or hash recomputation. Required periodic 2000/4000/6000/8000 live+EMA and one best live+EMA, positive matched counts, empty differences, and all six matching artifact records. Log: .worklog/logs/2026-12-01-tabdiff-comparison-report.txt. No artifacts rewritten."
+        },
+        {
+          "criterion": "Comparison helper and regression tests lint and formatting",
+          "command": "srun --jobid=448748 --overlap --ntasks=1 --cpus-per-task=1 --chdir=/fs02/home/behnzaman/midst-toolkit env PYTHONDONTWRITEBYTECODE=1 uv run ruff check tests/integration/models/tabdiff/check_magic_comparison.py tests/unit/models/tabdiff/test_magic_comparison.py; srun --jobid=448748 --overlap --ntasks=1 --cpus-per-task=1 --chdir=/fs02/home/behnzaman/midst-toolkit env PYTHONDONTWRITEBYTECODE=1 uv run ruff format --check tests/integration/models/tabdiff/check_magic_comparison.py tests/unit/models/tabdiff/test_magic_comparison.py",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + verified uncommitted TD-B4 unit pins and TD-B5 test_magic_quality.py + new check_magic_comparison.py and test_magic_comparison.py. No model/ extraction or production model changes.",
+          "environment": "SLURM cursor-agent 448748 on bn104; srun --overlap --ntasks=1 --cpus-per-task=1; uv run on CPU; PYTHONDONTWRITEBYTECODE=1; Magic overrides unset for pytest. Existing .magic outputs only read.",
+          "evidence": "All checks passed; 2 files already formatted. Separate read-only review found no material false-green in documented saved-report scope; suggested best-epoch boundary cases were added."
+        },
+        {
+          "criterion": "Task tracker valid after the predicate increment",
+          "command": "srun --jobid=448748 --overlap --ntasks=1 --cpus-per-task=1 --chdir=/fs02/home/behnzaman/midst-toolkit env PYTHONDONTWRITEBYTECODE=1 python .agent/tasks/validate_tasks.py",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + existing B4/B5 edits and the comparison-predicate increment; model/ move unstarted.",
+          "environment": "SLURM cursor-agent 448748 on bn104, CPU.",
+          "evidence": "OK: 8 tasks. TD-C in_progress; TD-B3/B4/B5 verified. Post-move verification remains not_run."
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Comparison predicate is implemented and verified. Next planned increment: one behavior-preserving model/ extract (modules.py, diffusion.py, noise_schedule.py), then rerun unit+B5 harness and integration suites with Magic overrides unset. Model/ move remains unstarted.",
+      "notes": "Do not amend 2877428/5db8870. Stage only TabDiff-related paths. Bug fixes are later separate tasks. 2026-12-01 short-budget re-pin passed on 448748 with expected 4 xfails and 7 integration deselections (B5 unmarked harness). Model/ extract not started. At that earlier re-pin, the comparison predicate was not_run; superseded by the passed predicate evidence now recorded. Historical step-5 blocked evidence preserved in earlier verification entries. 2026-12-01: comparison-predicate increment completed and verified on 448748; TD-C is in_progress only for this partial increment, not verified. The new stdlib CLI validates saved 8000-epoch report evidence without reloading weights/recomputing hashes; job 448424 remains valid. Combined checks include the 7 B5 harness cases; model/ extraction and post-move integration checks remain unrun."
+    },
+    {
+      "id": "TD-B3",
+      "goal": "Train vendored TabDiff on UCI Magic and record alpha-precision quality",
+      "scope": "tests/integration/models/tabdiff/test_magic_quality.py. Default pytest budget stays short. The 8000-epoch quality run is env-raised and is not part of the default suite.",
+      "depends_on": [],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Magic keeps all 19020 rows and trains with the shipped stack plus per-column schedules",
+        "A finished quality run reports device, first and last loss, sample count, alpha-precision, and beta-recall",
+        "The long run prints one flushed epoch line so progress is visible",
+        "Two runs with seed 0 and deterministic PyTorch algorithms produce the same weights"
+      ],
+      "changed_files": [
+        "tests/integration/models/tabdiff/test_magic_quality.py",
+        "tests/integration/models/tabdiff/.run_magic_quality.sh",
+        ".gitignore"
+      ],
+      "verification": [
+        {
+          "criterion": "8000-epoch Magic quality run with epoch lines",
+          "command": "tests/integration/models/tabdiff/.run_magic_quality.sh",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ bbbdd96 plus uncommitted Magic quality test, before deterministic algorithms and before artifact retention",
+          "environment": "SLURM job 448405 on bn051, partition interac, generic GPU, 4 CPU, 32G. Log: tests/integration/models/tabdiff/.magic-quality.out",
+          "evidence": "1 passed in 2914.70s. device=cuda epochs=8000 samples=2048 first_loss=2.0065 last_loss=1.2677 alpha_precision=0.9818471623563219 beta_recall=0.49501953125. Scores exist only in that log. pytest deleted the temporary samples and weights. Historical only: non-deterministic 2048-sample run; not a weight match for 448424."
+        },
+        {
+          "criterion": "1-epoch CPU probe only: two _train_and_sample calls, 4 samples, seed 0, state_dict compared",
+          "command": "PYTHONHASHSEED=0 CUBLAS_WORKSPACE_CONFIG=:4096:8 uv run python (two calls of _train_and_sample, 1 epoch, 4 samples, compare diffusion.state_dict)",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ bbbdd96 plus uncommitted test_magic_quality.py deterministic seeding",
+          "environment": "SLURM cursor-agent 448273, CPU node bn104, torch CPU",
+          "evidence": "losses [[2.1467], [2.1467]]; 164 tensors, 0 mismatches. Probe only: not the 8000-epoch GPU pair and not e4423c4."
+        },
+        {
+          "criterion": "Job 448424 sequential GPU pair: compare.json inventories nonempty, weights and samples match",
+          "command": "python inspect of tests/integration/models/tabdiff/.magic/compare.json (weights_equal, samples_equal, quality_diffs, metrics_diffs, left/right checkpoint inventories, per-file matched/mismatches/only_left/only_right); read run1/run2 eval/quality.json and eval/tabdiff/metrics.json; rg -n 'weights_equal|samples_equal|device=|epochs=|samples=|alpha_precision|beta_recall|Total 19020|Setting random seeds' tests/integration/models/tabdiff/.magic/slurm-448424.out; sacct -j 448424 --format=JobID,State,ExitCode,Elapsed",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 (clean TabDiff sources at HEAD e4423c4f5968307c81e0158fcb580b8486bb3ca6). Twice-wrapper and compare_runs.py remain gitignored under tests/integration/models/tabdiff/.magic/ and are not in the commit. Committed runner: .run_magic_quality.sh + test_magic_quality.py.",
+          "environment": "Inspection on 2026-12-01 via cursor-agent SLURM 448748. Training job SLURM 448424 COMPLETED 0:0 in 01:43:34 on bn004, rtx6000_b2, one Quadro RTX 6000, 4 CPU, 64G, torch 2.13.0+cu130. Artifacts: tests/integration/models/tabdiff/.magic/{compare.json,slurm-448424.out,run1,run2}. Training finished 2026-11-30; tracker record written 2026-12-01.",
+          "evidence": "weights_equal=true samples_equal=true; 10 matching checkpoint pairs with positive matched counts [164,164,162,162,162,162,164,164,164,164] and empty mismatches/only_left/only_right; best_ema_model_1.2392_6017.pt matched=164; quality_diffs=[] metrics_diffs=[]; both runs device=cuda seed=0 epochs=8000 samples=17118 first_loss=2.1372 last_loss=1.2574; Total 19020 rows; flushed epoch lines through epoch=8000/8000; alpha_precision=0.9927733527791542 beta_recall=0.48651322194960467; run1/run2 quality.json and tabdiff/metrics.json identical; slurm compare block weights_equal=True samples_equal=True quality_diffs=0 metrics_diffs=0."
+        }
+      ],
+      "checkpoint": "e4423c4",
+      "blocker": null,
+      "next_action": "Leave .magic/run1 and .magic/run2 in place. Re-pin completed 2026-12-01; TD-C next (compare predicate + model/).",
+      "notes": "Job 448424 on rtx6000_b2 ran .run_magic_quality.sh twice into .magic/run1 and .magic/run2, then compare_runs.py. DCR is not included. The committed pytest case still does not compare two runs; the pair evidence is the gitignored compare.json from this job. Job 448405 remains historical non-deterministic 2048-sample evidence only. The 1-epoch CPU probe remains a probe only."
+    },
+    {
+      "id": "TD-B4",
+      "goal": "Harden the e4423c4 unit pins so a plausible wrong implementation fails",
+      "scope": "tests/unit/models/tabdiff only. Test-only pin hardening: no production bug fixes, no golden refresh, no Magic env overrides, no 8000-epoch run, no model/ move, and no edit to job 448424 artifacts. Do not fix column_info, dataset_from_csv, counter encoding, or the numeric-\"?\" TypeError in process_data.",
+      "depends_on": [
+        "TD-B2"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Current failure (characterize, do not fix): raw numeric \"?\" and \" ?\" raise TypeError during integer detection (`(col_data % 1 == 0).all()` in process_data) before the \"?\" replacement loop runs. Keep B4 test-only.",
+        "Add a separate strict xfail(raises=TypeError) for the desired numeric \"?\" behavior: the token becomes stored NaN and the row is retained. Do not treat this as a passing assertion until a later fix task removes the mark.",
+        "Categorical \"?\" on a string or object column becomes the literal string \"nan\" as a passing behavioral check (not an xfail).",
+        "sample_all with keep_nan_samples=False keeps the non-NaN values from a batch that also contains a NaN, then tops up the count. Dropping that whole batch fails the test.",
+        "Trainer(ckpt_path=best_ema_model_1.2500_7.pt) resumes at epoch 7 via filename epoch parsing. model_7.pt remains covered.",
+        "A loop that finishes at epoch 4000 writes no best_model_* and no best_ema_model_*. The epoch-4001 write still saves live weights and EMA weights in separate bundles.",
+        "The three existing strict xfails set raises= to KeyError, TypeError, and UnboundLocalError. The new numeric-\"?\" pin is a fourth strict xfail(raises=TypeError). A different exception fails the run. A real fix still becomes an XPASS failure until the mark is removed.",
+        "The beta inverse check compares restored integer columns with the original integers. np.rint of the noised input is not the expected value.",
+        "uv run pytest tests/unit/models/tabdiff -m \"not integration_test\" -q --tb=line passes, with four bugs still xfailed (expected xfail count = 4)."
+      ],
+      "changed_files": [
+        "tests/unit/models/tabdiff/test_preprocess.py",
+        "tests/unit/models/tabdiff/test_checkpoint.py",
+        "tests/unit/models/tabdiff/test_known_bugs.py",
+        "tests/unit/models/tabdiff/test_dequant.py"
+      ],
+      "verification": [
+        {
+          "criterion": "TabDiff unit suite after the pin hardening",
+          "command": "uv run pytest tests/unit/models/tabdiff -m \"not integration_test\" -q --tb=line",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + uncommitted TD-B4 unit-test edits in changed_files. Unrelated dirty files left untouched. No production edits.",
+          "environment": "SLURM cursor-agent 448748, CPU node bn104, torch CPU. TABDIFF_MAGIC_EPOCHS, TABDIFF_MAGIC_SAMPLES, and TABDIFF_MAGIC_ARTIFACT_DIR unset.",
+          "evidence": "54 passed, 4 xfailed in 11.44s. Xfails: column_info KeyError, dataset_from_csv TypeError, counter UnboundLocalError, numeric '?' desired-NaN TypeError. --runxfail confirmed those four exception classes."
+        },
+        {
+          "criterion": "Step-5 gate observation: B4 already verified before suite re-pin",
+          "command": "inspect tasks.json TD-B4 status/verification after concurrent B4 landing",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + uncommitted TD-B4 unit-test edits in changed_files. Unrelated dirty files left untouched. No production edits.",
+          "environment": "cursor-agent SLURM 448748 RUNNING on bn104, partition cpu_b2, 4 CPU, 128G. Magic env overrides confirmed unset. Step-5 suites not executed.",
+          "evidence": "Reconciled 2026-12-01 during step-5: TD-B4 status=verified with unit evidence 54 passed, 4 xfailed in 11.44s on SLURM 448748 (Magic unset). Step-5 still did not run suites because TD-B5 was unfinished."
+        }
+      ],
+      "checkpoint": "e4423c4 + uncommitted TD-B4 unit pins",
+      "blocker": null,
+      "next_action": "Re-pin completed 2026-12-01. TD-C next; do not remove xfails here.",
+      "notes": "From the 2026-11-30 review of bbbdd96..e4423c4, corrected 2026-12-01 for the numeric-token scope conflict: desired NaN retention cannot be a passing assertion while integer detection TypeErrors first. Verified 2026-12-01 on cursor-agent 448748 after implementing pins: 54 passed, 4 xfailed. Resume claim limited to epoch parsing + live bundle load. Scores: D1 3.50, D2 4.00, coverage C5 strength 2, C2 strength 2. Reference snapshot tests/reference/tabdiff_original stays untouched. Earlier same-day step-5 inspection that saw edits-without-pytest is superseded by this verification entry."
+    },
+    {
+      "id": "TD-B5",
+      "goal": "Make the Magic harness fail when it scores the wrong checkpoint or hides NaNs",
+      "scope": "tests/integration/models/tabdiff/test_magic_quality.py and .run_magic_quality.sh only. Bounded harness corrections are permitted for checkpoint rejection, CSV persistence/reload, invalid-row rejection, and safe artifact cleanup. Forbid model production changes under src/midst_toolkit/models/tabdiff/. Do not set TABDIFF_MAGIC_EPOCHS, TABDIFF_MAGIC_SAMPLES, or TABDIFF_MAGIC_ARTIFACT_DIR. Do not start an 8000-epoch run or any new long training job. Do not cancel or resubmit SLURM 448424. Do not delete .magic/run1 or .magic/run2.",
+      "depends_on": [
+        "TD-B2"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Named, unmarked tests (not only assertions inside the integration-marked Magic case) use small fakes to exercise real harness control flow for: strict deterministic mode after _seed(0) (algorithms enabled, warn_only false); default 2 epochs / 128 samples with Magic env vars unset and without calling density, MLE, or C2ST; rejection when an artifact run has no best_ema_model_*.pt (no final-live-weight scoring fallback); loading the denoiser plus both schedules from the selected best-EMA bundle; detection of invalid/sanitized rows before inverse transforms hide their origin; metrics consuming samples.csv reloaded from disk; and cleanup refusal for protected artifact paths including resolved aliases of the live .magic 448424 tree.",
+        "NaN wording must match IEEE/PyTorch behavior under keep_nan_samples=True: multiplying a NaN-containing row by zero leaves NaN cells intact and zeroes finite companions. Require the harness to detect those invalid/sanitized rows before inverse transformations hide their origin; a quality assertion that only sees post-inverse tables is insufficient.",
+        "With Magic env overrides unset, the short-budget path labels samples as final live weights only when no best-EMA exists and the non-artifact default stays on 2 epochs / 128 samples without density/MLE/C2ST.",
+        "Collection evidence under the verification command shows the named unmarked harness tests were collected and executed. Assertions present only inside the integration-marked Magic test do not satisfy this gate.",
+        "No test compares two GPU runs. That record stays on TD-B3. No new long training runs."
+      ],
+      "changed_files": [
+        "tests/integration/models/tabdiff/test_magic_quality.py"
+      ],
+      "verification": [
+        {
+          "criterion": "Named unmarked Magic harness checks collected and executed with short budget forced and no artifact dir",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q --tb=line --collect-only; env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q --tb=line",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ e4423c4 + uncommitted tests/integration/models/tabdiff/test_magic_quality.py (TD-B5) and verified TD-B4 unit pins under tests/unit/models/tabdiff/. No src/midst_toolkit/models/tabdiff production edits. .run_magic_quality.sh unchanged.",
+          "environment": "SLURM cursor-agent 448748 on bn104, CPU, torch 2.13.0+cu130. TABDIFF_MAGIC_EPOCHS/SAMPLES/ARTIFACT_DIR unset. No UCI/8000-epoch run. .magic/run1 and .magic/run2 left intact.",
+          "evidence": "collect-only: 7/8 collected (1 deselected integration Magic case); node ids: test_seed_enables_strict_deterministic_algorithms, test_default_magic_plan_is_short_budget_without_expensive_metrics, test_artifact_missing_best_ema_fails_before_sampling, test_load_bundle_applies_denoiser_and_both_schedules, test_reject_invalid_and_sanitized_latent_rows_before_inverse, test_artifact_scoring_uses_reloaded_samples_csv, test_safe_cleanup_refuses_protected_magic_paths. Harness-only run: 7 passed, 1 deselected in 9.89s. Combined unit+harness: 61 passed, 1 deselected, 4 xfailed in 12.56s."
+        }
+      ],
+      "checkpoint": "e4423c4 + uncommitted test_magic_quality.py (TD-B5 harness)",
+      "blocker": null,
+      "next_action": "Re-pin completed 2026-12-01 (integration_test selector deselected these 7 unmarked harness tests; prior B5 verification remains current). TD-C next.",
+      "notes": "Harness now requires best_ema for artifact runs, rejects invalid/sanitized latents before inverse, scores reloaded samples.csv, and refuses rmtree of protected .magic/run1/run2 (including resolved aliases). Non-artifact short path still labels final_live_weights and skips density/MLE/C2ST. GPU two-run evidence remains on TD-B3. Limitation: .run_magic_quality.sh still defaults ARTIFACT_DIR to .magic; harness will refuse to delete that protected root rather than wipe 448424 artifacts. 2026-12-01 short re-pin: unit path did not include this file; integration -m integration_test deselected the 7 unmarked harness tests and executed only test_magic_short_train_and_alpha_precision."
+    }
+  ]
+}

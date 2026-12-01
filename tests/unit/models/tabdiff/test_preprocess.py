@@ -382,3 +382,106 @@ def test_load_label_encoders_pickle_missing_column_key(tabdiff_dir: Path, asset_
             str(asset_dir / "trans_label_encoders.pkl"),
             ["trans_type", "not_a_real_column"],
         )
+
+
+def _write_missing_token_workspace(tmp_path: Path, *, num_token: str | None, cat_token: str | None) -> Path:
+    """Tiny train/test CSVs for process_data missing-token checks. Returns work_dir."""
+    import json
+
+    work_dir = tmp_path / "work"
+    info_dir = work_dir / "data" / "Info"
+    info_dir.mkdir(parents=True)
+    (work_dir / "data" / "tok").mkdir(parents=True)
+
+    train_rows = ["n0,c0,t0"]
+    for i in range(20):
+        n_val = num_token if (num_token is not None and i == 1) else f"{float(i)}"
+        c_val = cat_token if (cat_token is not None and i == 1) else ("a" if i % 2 == 0 else "b")
+        train_rows.append(f"{n_val},{c_val},{0.1 * i}")
+    train_csv = work_dir / "train.csv"
+    train_csv.write_text("\n".join(train_rows) + "\n")
+    test_csv = work_dir / "test.csv"
+    test_csv.write_text("n0,c0,t0\n0.0,a,0.0\n1.0,b,0.1\n2.0,a,0.2\n3.0,b,0.3\n")
+
+    info = {
+        "data_path": str(train_csv),
+        "test_path": str(test_csv),
+        "val_path": "",
+        "file_type": "csv",
+        "header": 0,
+        "column_names": ["n0", "c0", "t0"],
+        "num_col_idx": [0],
+        "cat_col_idx": [1],
+        "target_col_idx": [2],
+        "task_type": "regression",
+    }
+    with open(info_dir / "tok.json", "w") as file:
+        json.dump(info, file)
+    return work_dir
+
+
+@pytest.mark.parametrize("token", ["?", " ?"])
+def test_process_data_raw_numeric_missing_token_raises_before_replacement(
+    process_dataset, tmp_path: Path, token: str
+) -> None:
+    """Raw numeric '?' / ' ?' make the column object-typed; int-detect (% 1) raises TypeError.
+
+    Replacement of exact '?' never runs because the failure is earlier in process_data.
+    """
+    import os
+
+    work_dir = _write_missing_token_workspace(tmp_path, num_token=token, cat_token=None)
+    previous = Path.cwd()
+    os.chdir(work_dir)
+    try:
+        with pytest.raises(TypeError, match="not all arguments converted during string formatting"):
+            process_dataset.process_data("tok")
+    finally:
+        os.chdir(previous)
+
+
+@pytest.mark.xfail(
+    reason="desired: numeric '?' retained as NaN; current process_data raises TypeError at int-detect before replacement",
+    strict=True,
+    raises=TypeError,
+)
+def test_process_data_numeric_question_mark_desired_stores_nan(process_dataset, tmp_path: Path) -> None:
+    """Desired contract (not current behavior): row kept; numerical cell stored as NaN."""
+    import os
+
+    work_dir = _write_missing_token_workspace(tmp_path, num_token="?", cat_token=None)
+    previous = Path.cwd()
+    os.chdir(work_dir)
+    try:
+        process_dataset.process_data("tok")
+    finally:
+        os.chdir(previous)
+
+    x_num = np.load(work_dir / "data" / "tok" / "X_num_train.npy")
+    assert x_num.shape[0] == 20
+    assert np.isnan(x_num[1, 0])
+    assert np.isfinite(x_num[0, 0]) and np.isfinite(x_num[2, 0])
+
+
+def test_process_data_categorical_question_mark_becomes_literal_nan(
+    process_dataset, tmp_path: Path
+) -> None:
+    """Categorical '?' on a string/object column becomes the literal string 'nan'; row kept."""
+    import os
+
+    work_dir = _write_missing_token_workspace(tmp_path, num_token=None, cat_token="?")
+    previous = Path.cwd()
+    os.chdir(work_dir)
+    try:
+        process_dataset.process_data("tok")
+    finally:
+        os.chdir(previous)
+
+    x_cat = np.load(work_dir / "data" / "tok" / "X_cat_train.npy", allow_pickle=True)
+    x_num = np.load(work_dir / "data" / "tok" / "X_num_train.npy")
+    assert x_cat.shape[0] == 20
+    assert x_num.shape[0] == 20
+    assert x_cat[1, 0] == "nan"
+    assert x_cat[0, 0] == "a"
+    assert x_cat[2, 0] == "a"
+    np.testing.assert_allclose(x_num[:, 0], np.arange(20, dtype=np.float32))
