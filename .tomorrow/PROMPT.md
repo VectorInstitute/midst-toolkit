@@ -3,31 +3,35 @@
 ---
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ acc366b (TD-C model/ + public imports + re-export removal + utils extract verified).
+Continue TabDiff on branch bz-tabdiff @ 56da7b5 (origin; TD-C model/ + public imports + re-export removal + utils and config extracts verified).
 
 Read in order:
 1. .tomorrow/README.md (entire file — this is the forward plan)
-2. .agent/tasks/tasks.json (TD-A, TD-B, TD-B2, TD-B3, TD-B4, TD-B5, TD-MUT, TD-C, TD-C-UTILS)
+2. .agent/tasks/tasks.json (TD-A, TD-B, TD-B2, TD-B3, TD-B4, TD-B5, TD-MUT, TD-C, TD-C-UTILS, TD-C-CONFIG)
 3. .agent/AGENT.md
 4. Skim .worklog/2026-12-01.md for decisions only (not a second status table)
 
 Reconcile the tracker with `git status` and the actual tree before acting. Do not trust stale notes over code.
-Current HEAD is acc366b (includes Gate C model/ extract + public import bind + vendored model re-export removal + utils extract).
+Current HEAD is 56da7b5 (includes Gate C model/ extract + public import bind + vendored model re-export removal + utils extract + config extract).
 
-Current status (as of 2026-12-01 after utils extract):
+Current status (as of 2026-12-01 after config extract):
 - TD-A/B/B2/B3/B4/B5/MUT = verified.
 - TD-C = verified: saved-report predicate + model/ extract + public imports + re-export removal.
 - TD-C-UTILS = verified: public midst_toolkit.models.tabdiff.utils with recover/EMA helpers; trainer/utils_train compatibility aliases.
   Canonical utils: src/midst_toolkit/models/tabdiff/utils.py
   Verify: focused 9 passed; unit+B5 118 passed / 1 deselected / 4 xfailed; integration 16 passed.
   Logs: .worklog/logs/2026-12-01-tabdiff-tdc-utils-{focused,unit,integration}.txt
+- TD-C-CONFIG = verified at 56da7b5: focused 9 passed; unit+B5 125 passed / 1 deselected / 4 xfailed; integration 16 passed.
+  Canonical config: src/midst_toolkit/models/tabdiff/config.py
+  Logs: .worklog/logs/2026-12-01-tabdiff-tdc-config-{focused,unit,integration}.txt
 
 Required work this session (only if asked):
-1. Later layout moves one at a time: dataset → preprocessing → pipeline → config.
-2. Do not start those moves unless explicitly requested.
+1. Do not redo TD-C-CONFIG.
+2. Before any later dataset implementation, audit the boundary between utils_train.py orchestration and src/data.py transforms and record a child task with concrete invariants and consumers.
+3. Stop after that plan review; do not move dataset.py unless separately requested.
 
 Hard rules:
-- Do not amend pushed commits 2877428 / 5db8870 / 2d06636 / bbbdd96 / e4423c4 / 7a27ce3 / b920ef7 / 4217249 / 59ba1bb / 5e1f13f / 16024b9 / 2b5f785 / 632d30b / 0ef3b8d / 052069b / acc366b.
+- Do not amend pushed commits 2877428 / 5db8870 / 2d06636 / bbbdd96 / e4423c4 / 7a27ce3 / b920ef7 / 4217249 / 59ba1bb / 5e1f13f / 16024b9 / 2b5f785 / 632d30b / 0ef3b8d / 052069b / acc366b / bf696d5 / 13db5b9 / 56da7b5.
 - Do not commit or push unless I ask.
 - Stage only TabDiff-related paths; ignore dirty clavaddpm, tartan_federer, rebuttal/ensemble PDFs, scripts.
 - Shell: reuse/create cursor-agent SLURM job; run checks with srun --jobid="$CURSOR_SLURM_JOBID" --overlap -c 4 bash -lc '...'. Never heavy work on the login node.

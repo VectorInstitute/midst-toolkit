@@ -1,13 +1,13 @@
 # TabDiff refactor — agent handoff (start here)
 
-**Updated:** 2026-12-01  
-**Branch:** `bz-tabdiff` @ `acc366b` on `origin/bz-tabdiff`  
-**Upstream pin:** MinkaiXu/TabDiff `@ 5ecdb33`  
-**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`, `16024b9`, `2b5f785`, `632d30b`, `0ef3b8d`, `052069b`, `acc366b`  
+**Updated:** 2026-12-01
+**Branch:** `bz-tabdiff` @ `56da7b5` on `origin/bz-tabdiff`
+**Upstream pin:** MinkaiXu/TabDiff `@ 5ecdb33`
+**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`, `16024b9`, `2b5f785`, `632d30b`, `0ef3b8d`, `052069b`, `acc366b`, `bf696d5`, `13db5b9`, `56da7b5`
 Local tree may still have unrelated dirty files. Reconcile with `git status`. Older notes that say current HEAD is `e4423c4` are stale.
 
-This folder is the **forward plan** for continuing the TabDiff → TabSyn-layout refactor.  
-Structured status lives in [`.agent/tasks/tasks.json`](../.agent/tasks/tasks.json) (`TD-A`, `TD-B`, `TD-B2`, `TD-B3`, `TD-B4`, `TD-B5`, `TD-MUT`, `TD-C`, `TD-C-UTILS`).  
+This folder is the **forward plan** for continuing the TabDiff → TabSyn-layout refactor.
+Structured status lives in [`.agent/tasks/tasks.json`](../.agent/tasks/tasks.json) (`TD-A`, `TD-B`, `TD-B2`, `TD-B3`, `TD-B4`, `TD-B5`, `TD-MUT`, `TD-C`, `TD-C-UTILS`, `TD-C-CONFIG`).
 Done-work narrative: [`.worklog/2026-11-30.md`](../.worklog/2026-11-30.md), [`.worklog/2026-12-01.md`](../.worklog/2026-12-01.md).  
 Verification rubric: [`.agent/AGENT.md`](../.agent/AGENT.md).  
 Change-tracking policy: [`.agent/change_tracking.md`](../.agent/change_tracking.md).
@@ -19,13 +19,13 @@ Change-tracking policy: [`.agent/change_tracking.md`](../.agent/change_tracking.
 Copy from [PROMPT.md](PROMPT.md) (canonical paste block). Short form:
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ acc366b (origin).
+Continue TabDiff on branch bz-tabdiff @ 56da7b5 (origin).
 Read .tomorrow/README.md (entire), then .agent/tasks/tasks.json and .agent/AGENT.md.
 Reconcile tracker with git status before acting.
 
-Status: TD-A/B/B2/B3/B4/B5/MUT/C/C-UTILS verified. Gate C model/ extract at 4217249; public import bind at 59ba1bb; shim drop at 2b5f785; utils extract at 052069b.
-Canonical model/: src/midst_toolkit/models/tabdiff/model/{modules,diffusion,noise_schedule}.py; public utils: midst_toolkit.models.tabdiff.utils.
-Next: later layout moves (dataset/preprocessing/…) only if explicitly requested.
+Status: TD-A/B/B2/B3/B4/B5/MUT/C/C-UTILS/C-CONFIG verified. Gate C model/ extract at 4217249; public import bind at 59ba1bb; shim drop at 2b5f785; utils extract at 052069b; config extract at 56da7b5.
+Canonical model/: src/midst_toolkit/models/tabdiff/model/{modules,diffusion,noise_schedule}.py; public utils: midst_toolkit.models.tabdiff.utils; public config: midst_toolkit.models.tabdiff.config.
+Next, only when requested: review and record the dataset/preprocessing boundary; do not move dataset.py yet.
 Do not amend pushed commits. Stage only TabDiff-related paths. Ignore clavaddpm / tartan_federer / rebuttal noise.
 Use cursor-agent SLURM job for shell. Never regenerate goldens just to go green.
 Do not delete .magic/run1 or .magic/run2.
@@ -77,6 +77,7 @@ Mirror for style: `src/midst_toolkit/models/tabsyn/`.
 | `TD-MUT` | Mutation audit | **verified** (2026-12-01) | Audit at `7a27ce3`; follow-up pins + AlphaPrecision naive_only fix in `b920ef7`. Report: `.worklog/logs/2026-12-01-tabdiff-mutation-report.md` |
 | `TD-C` | Gate C | **verified** (2026-12-01) | Predicate + `model/` extract (`4217249`) + public import bind (`59ba1bb`) + shim drop (`2b5f785`) + utils extract (`052069b`). |
 | `TD-C-UTILS` | Utils extract | **verified** (2026-12-01) | Public `utils.py` with recover/EMA helpers; trainer/utils_train compatibility aliases; tip `052069b`. |
+| `TD-C-CONFIG` | Config extract | **verified** (2026-12-01) | Public config leaf + legacy alias identity; focused 9, unit/B5 125 passed + 4 xfailed, integration 16 passed; tip `56da7b5`. |
 
 ```mermaid
 flowchart LR
@@ -220,8 +221,8 @@ The Magic pair, B4/B5, MUT, predicate, **`model/` extract**, **public import bin
 
 
 ```bash
-uv run pytest tests/unit/models/tabdiff -m "not integration_test" -q
-uv run pytest tests/integration/models/tabdiff -m integration_test -q
+uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m "not integration_test" -q
+uv run pytest tests/integration/models/tabdiff -q
 ```
 
 Do not export `TABDIFF_MAGIC_EPOCHS`, `TABDIFF_MAGIC_SAMPLES`, or `TABDIFF_MAGIC_ARTIFACT_DIR` for this re-pin. The Magic test then stays on 2 epochs and 128 samples and does not keep artifacts. Update `TD-B` / `TD-B2` evidence with the counts you actually see. If anything fails: **diagnose; do not move modules; do not refresh goldens** unless a protocol mismatch is proven.
@@ -261,16 +262,18 @@ When those pass: update `TD-C` → `verified` for **this** increment (or split c
 
 ### Later Gate C sessions (not tomorrow unless asked)
 
-Order after `model/` exists:
+Revised order after the verified `model/` and `utils.py` increments:
 
-1. More moves: `utils.py` → `dataset.py` → `preprocessing.py` → `pipeline.py` → `config.py` (one at a time; tests green after each).
-2. Point `golden_runner` at the new public package paths permanently.
-3. Activate import-linter for `midst_toolkit.models.tabdiff.model` (`uv run lint-imports`).
-4. `dedupe` — share tabsyn/`common` only where tests prove identical behavior; **keep** TabDiff transform stack local (dequant + sentinels differ).
-5. `fix-bugs` — separate test-first commits; update goldens only when behavior change is intentional.
-6. `verify` — seeded golden diff; timing; suite budget.
-7. `review` — fresh independent review on the diff.
-8. `cleanup` — delete `tests/reference/`, old top-level scripts; refresh design notes to final layout; examples under `examples/tabdiff/` later.
+1. `TD-C-CONFIG` is verified at `56da7b5`.
+2. **Next, only when requested: perform a dataset-boundary review before implementation.** Map `utils_train.py` dataset orchestration separately from the transforms in `src/data.py`; decide the exact `dataset.py` / `preprocessing.py` split from the real dependency graph. Do not treat this as a mechanical rename.
+3. Move `dataset.py`, `preprocessing.py`, and `pipeline.py` one increment at a time only after that review records scope, invariants, consumers, and acceptance criteria. The graph review may adjust their order.
+4. Point each production and `golden_runner` consumer at its new public path in the same increment that establishes that path; do not defer all public binding until the end.
+5. Activate import-linter for the completed public TabDiff package boundaries (`uv run lint-imports`).
+6. `dedupe` — share tabsyn/`common` only where tests prove identical behavior; **keep** TabDiff transform stack local (dequant + sentinels differ).
+7. `fix-bugs` — separate test-first commits; update goldens only when behavior change is intentional.
+8. `verify` — seeded golden diff; timing; suite budget.
+9. `review` — fresh independent review on the diff.
+10. `cleanup` — delete `tests/reference/`, old top-level scripts; refresh design notes to final layout; examples under `examples/tabdiff/` later.
 
 Dataset-specific cleaners (beijing, news, …) and top-level scripts eventually move to `examples/tabdiff/`. `process_data` should take directory args instead of cwd-relative paths when that increment is reached.
 
@@ -306,9 +309,9 @@ Do **not** stage with TabDiff work unless asked:
 
 ## After you finish a session
 
-1. Keep the recorded `TD-C` / `TD-C-UTILS` / `TD-MUT` evidence; tip is `acc366b` (utils extract `052069b` after shim drop `2b5f785`). Later layout moves only when asked.
+1. Keep the recorded `TD-C` / `TD-C-UTILS` / `TD-C-CONFIG` / `TD-MUT` evidence; tip is `56da7b5` (config extract after utils extract `052069b`).
 2. Append a short entry to `.worklog/YYYY-MM-DD.md`.
-3. Leave the next concrete `next_action` in the tracker: later layout moves only when explicitly requested.
+3. Leave the next concrete `next_action` in the tracker: after `TD-C-CONFIG`, review the dataset/preprocessing boundary before authorizing another move.
 
 ---
 
