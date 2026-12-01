@@ -551,10 +551,86 @@
           "evidence": "No live code refs outside historical .worklog/.tomorrow/.agent notes. tests/reference absent. validate_tasks.py OK including TD-REF-DEL verified."
         }
       ],
-      "checkpoint": "c721901 + uncommitted TD-REF-DEL deletes",
+      "checkpoint": "d9b13ec (TD-REF-DEL committed and pushed)",
       "blocker": null,
-      "next_action": "STOP. Reference tree removed. Do not continue into dataset.py or dependency declarations unless separately requested. Commit/push only when asked.",
-      "notes": "Audit conclusion: tabdiff_original had zero live Python consumers; goldens/characterization use production via path_helper / public model|config|utils. Dataset/preprocessing/pipeline extract not required for deletion. Do not rewrite TD-C historical evidence. Untracked demo images under tests/reference/tabdiff_original/images/ removed locally with the tree."
+      "next_action": "STOP. Reference tree removed at d9b13ec. Follow-on package demo-media cleanup is TD-PR-MEDIA when requested.",
+      "notes": "Audit conclusion: tabdiff_original had zero live Python consumers; goldens/characterization use production via path_helper / public model|config|utils. Dataset/preprocessing/pipeline extract not required for deletion. Do not rewrite TD-C historical evidence. Untracked demo images under tests/reference/tabdiff_original/images/ removed locally with the tree. Committed/pushed as d9b13ec."
+    },
+    {
+      "id": "TD-PR-MEDIA",
+      "goal": "Remove documentation-only TabDiff demo media from the distributable package",
+      "scope": "Delete the three tracked package demo-media files under src/midst_toolkit/models/tabdiff/images/, remove the empty images/ directory, replace relative README embeds with a stable upstream TabDiff project reference (pinned 5ecdb33 where practical), and update handoff/worklog. No production behavior, test fixture, dependency, or packaging-policy change.",
+      "depends_on": [
+        "TD-REF-DEL"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "The three media files are absent from the tracked working tree",
+        "src/midst_toolkit/models/tabdiff/images/ no longer exists if empty",
+        "No tracked file contains a relative reference to images/tabdiff_demo.gif, images/tabdiff_demo.mp4, or images/tabdiff_flowchart.jpg",
+        "The TabDiff README still contains upstream provenance and citation details",
+        "The upstream LICENSE is unchanged",
+        "No Python, TOML, YAML, fixture, golden, or test implementation is changed",
+        "Tracker validation passes",
+        "Diff contains only the three media deletions, the narrow README edit, and tracker/handoff/worklog records"
+      ],
+      "changed_files": [
+        "src/midst_toolkit/models/tabdiff/images/tabdiff_demo.gif",
+        "src/midst_toolkit/models/tabdiff/images/tabdiff_demo.mp4",
+        "src/midst_toolkit/models/tabdiff/images/tabdiff_flowchart.jpg",
+        "src/midst_toolkit/models/tabdiff/README.md",
+        ".agent/tasks/tasks.json",
+        ".tomorrow/README.md",
+        ".tomorrow/PROMPT.md",
+        ".worklog/2026-12-01.md"
+      ],
+      "verification": [
+        {
+          "criterion": "Pre-delete audit: only package README references the three media files; no production/test runtime users",
+          "command": "git ls-files src/midst_toolkit/models/tabdiff/images ; rg -n 'images/tabdiff_demo|images/tabdiff_flowchart|tabdiff_demo\\.mp4|tabdiff_demo\\.gif|tabdiff_flowchart\\.jpg' . --glob '!.git/**' --glob '!.worklog/**' ; rg -n 'images/tabdiff_demo|images/tabdiff_flowchart|tabdiff_demo\\.mp4|tabdiff_demo\\.gif|tabdiff_flowchart\\.jpg' src tests",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ d9b13ec before delete; unrelated dirty trees present and out of scope",
+          "environment": "login-node read-only git/rg",
+          "evidence": "Tracked files: tabdiff_demo.gif (3260845), tabdiff_demo.mp4 (1108599), tabdiff_flowchart.jpg (382775); total 4752219 bytes. Matches only in src/midst_toolkit/models/tabdiff/README.md. No production/test code opens or imports the media."
+        },
+        {
+          "criterion": "Tracked images path empty and filesystem images/ absent after deletion",
+          "command": "git ls-files src/midst_toolkit/models/tabdiff/images ; test ! -e src/midst_toolkit/models/tabdiff/images",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ d9b13ec + TD-PR-MEDIA working-tree edits",
+          "environment": "login-node",
+          "evidence": "git ls-files prints no output; images/ directory removed with the three files (git rm)."
+        },
+        {
+          "criterion": "No broken relative README media references remain under src/tests/docs",
+          "command": "rg -n 'images/(tabdiff_demo|tabdiff_flowchart)|src/midst_toolkit/models/tabdiff/images' src tests README.md docs 2>/dev/null",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ d9b13ec + TD-PR-MEDIA README edit",
+          "environment": "login-node rg",
+          "evidence": "No relative images/tabdiff_* references. README links to https://github.com/MinkaiXu/TabDiff and pinned tree/5ecdb33. Citation and LICENSE badge blocks retained."
+        },
+        {
+          "criterion": "LICENSE unchanged and tracker validation passes",
+          "command": "git diff --exit-code -- src/midst_toolkit/models/tabdiff/LICENSE ; python .agent/tasks/validate_tasks.py",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ d9b13ec + TD-PR-MEDIA edits",
+          "environment": "login-node",
+          "evidence": "LICENSE diff empty. validate_tasks.py OK: 13 tasks including TD-PR-MEDIA verified."
+        },
+        {
+          "criterion": "Executable pytest gate for documentation-only media deletion",
+          "command": "n/a — documentation-only deletion; no Python/TOML/YAML/fixture/golden changes",
+          "result": "skipped",
+          "code_state": "bz-tabdiff @ d9b13ec + TD-PR-MEDIA working-tree edits",
+          "environment": "n/a",
+          "evidence": "Skipped by increment policy: media and README-only change. Prior TD-REF-DEL unit+B5 125 passed / 1 deselected / 4 xfailed and integration 16 passed remain the executable baseline at d9b13ec."
+        }
+      ],
+      "checkpoint": "d9b13ec + uncommitted TD-PR-MEDIA media/README/handoff edits",
+      "blocker": null,
+      "next_action": "STOP. Package demo media removed. Do not continue into scripts, dependency declarations, dataset.py, or other cleanup. Commit/push only when asked.",
+      "notes": "Documentation-only first-PR cleanup. Upstream URL https://github.com/MinkaiXu/TabDiff; pinned revision 5ecdb33. Do not copy media elsewhere or regenerate assets. Out of scope: download_dataset.py, process_dataset.py, eval/, yaml envs, package exports, known-bug fixes."
     },
     {
       "id": "TD-B3",

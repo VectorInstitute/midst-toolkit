@@ -12,10 +12,7 @@
   </a>
 </p>
 
-<div align="center">
-  <img src="images/tabdiff_demo.gif" alt="Model Logo" width="800" style="margin-left:'auto' margin-right:'auto' display:'block'"/>
-  <p><em>Figure 1: Visualing the generative process of TabDiff. A high-quality version of this video can be found at <a href="images/tabdiff_demo.mp4" download>tabdiff_demo.mp4</a></em></p>
-</div>
+The original demonstration media and architecture figure are available in the [upstream TabDiff repository](https://github.com/MinkaiXu/TabDiff) (pinned revision [`5ecdb33`](https://github.com/MinkaiXu/TabDiff/tree/5ecdb33)).
 
 This repository provides the official implementation of TabDiff: a Mixed-type Diffusion Model for Tabular Data Generation (ICLR 2025).
 
@@ -25,17 +22,13 @@ This repository provides the official implementation of TabDiff: a Mixed-type Di
 
 ## Introduction
 
-<div align="center">
-  <img src="images/tabdiff_flowchart.jpg" alt="Model Logo" width="800" style="margin-left:'auto' margin-right:'auto' display:'block'"/>
-  <p><em>Figure 2: The high-level schema of TabDiff</a></em></p>
-</div>
 TabDiff is a unified diffusion framework designed to model all muti-modal distributions of tabular data in a single model. Its key innovations include:  
 
 1) Framing the joint diffusion process in continuous time,
 2) A feature-wised learnable diffusion process that offsets the heterogeneity across different feature distributions,
 3) Classifier-free guidance conditional generation for missing column value imputation. 
 
-The schema of TabDiff is presented in the figure above. For more details, please refer to [our paper](https://arxiv.org/abs/2410.20626).
+The high-level schema is available in the [upstream TabDiff repository](https://github.com/MinkaiXu/TabDiff/tree/5ecdb33). For more details, please refer to [our paper](https://arxiv.org/abs/2410.20626).
 
 
 ## Environment Setup
