@@ -340,7 +340,7 @@
       ],
       "checkpoint": "632d30b (shim drop @ 2b5f785; public imports @ 59ba1bb; model extract @ 4217249)",
       "blocker": null,
-      "next_action": "Model extract / public bind / shim drop verified. Later layout moves tracked as child tasks (e.g. TD-C-UTILS). Do not amend 59ba1bb/5e1f13f/16024b9/2b5f785/632d30b/0ef3b8d.",
+      "next_action": "Model extract / public bind / shim drop verified; TD-C-UTILS utils extract at 052069b. Later layout moves (dataset/…) only when asked. Do not amend 59ba1bb/5e1f13f/16024b9/2b5f785/632d30b/0ef3b8d/052069b.",
       "notes": "2026-12-01 model/ extract landed in 4217249: canonical sources under midst_toolkit.models.tabdiff.model/{modules,diffusion,noise_schedule}.py. Transformer folded into model/modules.py. Behavior-preserving layout only. Post-move suites green on 448748; full integration (16) green on A40 449231. Earlier predicate + re-pin evidence retained. 2026-12-01 follow-up: tabdiff/main.py and tests/golden_runner import midst_toolkit.models.tabdiff.model (59ba1bb). 2026-12-01 step 3: deleted disposable vendored re-exports tabdiff.modules.{main_modules,transformer} and tabdiff.models.{unified_ctime_diffusion,noise_schedule}; test_public_model_imports now asserts public __module__ and ModuleNotFoundError for those shim paths. Historical verification entries below are frozen; do not rewrite for TD-C-UTILS."
     },
     {
@@ -376,7 +376,7 @@
           "criterion": "Invariants: float32 + num_then_int inverse; stringified idx_mapping keys; EMA rate 0/1; no duplicate defs; public utils free of legacy TabDiff imports",
           "command": "AST/static inspection of utils.py, trainer.py, utils_train.py; focused pytest covers recover/EMA + alias identity",
           "result": "passed",
-          "code_state": "bz-tabdiff @ 0ef3b8d + uncommitted TD-C-UTILS extract (utils.py new; trainer/utils_train rewired; test retarget + test_public_utils_imports.py). Unrelated dirty trees present and out of scope.",
+          "code_state": "bz-tabdiff @ 052069b; utils.py new; trainer/utils_train rewired; test retarget + test_public_utils_imports.py. Unrelated dirty trees present and out of scope.",
           "environment": "SLURM cursor-agent 448748; uv run CPU; Magic env unset",
           "evidence": "static_ok: no local def split_num_cat_target/recover_data in trainer; no local def update_ema in utils_train; single defs in public utils; trainer ImportFrom midst_toolkit.models.tabdiff.utils of all three; public utils AST imports only numpy/pandas/torch. Moved TabDiff bodies preserve float32 after num_inverse then int_inverse; idx_mapping int(key); EMA detach mul_/add_ rate extremes. Plausible wrongs: drop float32; swap inverse order; classification target in num block; drop int(key); EMA polarity/non-inplace; TabSyn copy; duplicate defs; public utils importing trainer/utils_train/src."
         },
@@ -384,7 +384,7 @@
           "criterion": "Focused utility + public-import pin tests",
           "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff/test_recover.py tests/unit/models/tabdiff/test_noise_ema.py tests/unit/models/tabdiff/test_public_utils_imports.py -q -p no:cacheprovider",
           "result": "passed",
-          "code_state": "bz-tabdiff @ 0ef3b8d + uncommitted TD-C-UTILS extract",
+          "code_state": "bz-tabdiff @ 052069b",
           "environment": "srun --jobid=448748 --overlap -c 4; Magic unset; PYTHONDONTWRITEBYTECODE=1",
           "evidence": "9 passed in 9.61s. Log: .worklog/logs/2026-12-01-tabdiff-tdc-utils-focused.txt"
         },
@@ -392,7 +392,7 @@
           "criterion": "Full TabDiff unit+B5 harness after utils extract",
           "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q -p no:cacheprovider",
           "result": "passed",
-          "code_state": "bz-tabdiff @ 0ef3b8d + uncommitted TD-C-UTILS extract",
+          "code_state": "bz-tabdiff @ 052069b",
           "environment": "srun --jobid=448748 --overlap -c 4; Magic unset; PYTHONDONTWRITEBYTECODE=1",
           "evidence": "118 passed, 1 deselected, 4 xfailed in 15.69s (+2 vs pre-extract 116 from public-utils pin tests). Log: .worklog/logs/2026-12-01-tabdiff-tdc-utils-unit.txt"
         },
@@ -400,7 +400,7 @@
           "criterion": "Full TabDiff integration after utils extract",
           "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/integration/models/tabdiff -q -p no:cacheprovider",
           "result": "passed",
-          "code_state": "bz-tabdiff @ 0ef3b8d + uncommitted TD-C-UTILS extract",
+          "code_state": "bz-tabdiff @ 052069b",
           "environment": "srun --jobid=448748 --overlap -c 4; Magic unset; PYTHONDONTWRITEBYTECODE=1",
           "evidence": "16 passed, 2 warnings in 52.62s. Warnings: synthcity non-writable NumPy / torch.tensor copy construct on Magic short case. Log: .worklog/logs/2026-12-01-tabdiff-tdc-utils-integration.txt"
         },
@@ -408,14 +408,14 @@
           "criterion": "Tracker validates after TD-C-UTILS",
           "command": "python .agent/tasks/validate_tasks.py",
           "result": "passed",
-          "code_state": "bz-tabdiff @ 0ef3b8d + uncommitted TD-C-UTILS extract + tracker/worklog",
+          "code_state": "bz-tabdiff @ 052069b",
           "environment": "SLURM cursor-agent 448748",
           "evidence": "OK: 10 tasks. TD-C-UTILS verified; TD-C historical evidence unchanged."
         }
       ],
-      "checkpoint": "uncommitted on 0ef3b8d (no commit requested)",
+      "checkpoint": "052069b (utils extract)",
       "blocker": null,
-      "next_action": "STOP. Do not continue into dataset.py. Commit/push only if Behnoosh asks. Later layout moves only when explicitly requested.",
+      "next_action": "STOP. Utils extract committed at 052069b. Do not continue into dataset.py. Later layout moves only when explicitly requested. Do not amend 052069b.",
       "notes": "Behavior-preserving layout only. Compatibility aliases retained this increment (trainer.recover_data / trainer.split_num_cat_target / utils_train.update_ema are public objects). Out of scope: dataset/preprocess/concat_y_to_X, eval migration, TabSyn dedupe, bug fixes/xfail removal, golden regen, Magic 8000-epoch, tests/reference, commit/push."
     },
     {
