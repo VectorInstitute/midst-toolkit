@@ -62,16 +62,16 @@ def test_power_mean_per_column_inverse_to_t_round_trip(tabdiff_dir: Path) -> Non
 
 
 def test_update_ema_rate_extremes(tabdiff_dir: Path) -> None:
-    import utils_train
+    from midst_toolkit.models.tabdiff.utils import update_ema
 
     source = [torch.tensor([1.0, 2.0]), torch.tensor([3.0, 4.0])]
     target_copy = [tensor.clone() for tensor in source]
     target_keep = [torch.zeros_like(tensor) for tensor in source]
 
-    utils_train.update_ema(target_copy, [tensor + 10 for tensor in source], rate=0.0)
+    update_ema(target_copy, [tensor + 10 for tensor in source], rate=0.0)
     for updated, expected in zip(target_copy, [tensor + 10 for tensor in source], strict=True):
         assert torch.equal(updated, expected)
 
-    utils_train.update_ema(target_keep, source, rate=1.0)
+    update_ema(target_keep, source, rate=1.0)
     for updated in target_keep:
         assert torch.equal(updated, torch.zeros_like(updated))

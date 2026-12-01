@@ -9,7 +9,7 @@ import numpy as np
 
 def test_split_and_recover_regression_column_order(tabdiff_dir: Path) -> None:
     """Hand-worked regression layout: syn_data is [target | nums | cats]."""
-    from tabdiff.trainer import recover_data, split_num_cat_target
+    from midst_toolkit.models.tabdiff.utils import recover_data, split_num_cat_target
 
     info = {
         "task_type": "regression",
@@ -41,7 +41,7 @@ def test_split_and_recover_regression_column_order(tabdiff_dir: Path) -> None:
 
 def test_split_and_recover_respects_nontrivial_idx_mapping(tabdiff_dir: Path) -> None:
     """Non-monotonic original indices still unpack via idx_mapping."""
-    from tabdiff.trainer import recover_data, split_num_cat_target
+    from midst_toolkit.models.tabdiff.utils import recover_data, split_num_cat_target
 
     # Original: 0=num, 1=cat, 2=num, 3=target → packed nums(0,1), cat(2), target(3)
     info = {
@@ -70,7 +70,7 @@ def test_split_and_recover_respects_nontrivial_idx_mapping(tabdiff_dir: Path) ->
 
 def test_split_and_recover_binclass_target_is_in_categorical_block(tabdiff_dir: Path) -> None:
     """Binclass syn_data is [nums | target | cats]; the target is not a numerical column."""
-    from tabdiff.trainer import recover_data, split_num_cat_target
+    from midst_toolkit.models.tabdiff.utils import recover_data, split_num_cat_target
 
     # Original: 0=cat, 1=num, 2=target. Packed idx_mapping follows get_column_name_mapping.
     info = {
