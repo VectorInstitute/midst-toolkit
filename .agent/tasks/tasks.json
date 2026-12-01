@@ -218,7 +218,19 @@
         "src/midst_toolkit/models/tabdiff/tabdiff/modules/main_modules.py",
         "src/midst_toolkit/models/tabdiff/tabdiff/modules/transformer.py",
         "src/midst_toolkit/models/tabdiff/tabdiff/models/unified_ctime_diffusion.py",
-        "src/midst_toolkit/models/tabdiff/tabdiff/models/noise_schedule.py"
+        "src/midst_toolkit/models/tabdiff/tabdiff/models/noise_schedule.py",
+        "src/midst_toolkit/models/tabdiff/tabdiff/main.py",
+        "tests/integration/models/tabdiff/golden_runner.py",
+        "tests/integration/models/tabdiff/test_magic_quality.py",
+        "tests/integration/models/tabdiff/test_train.py",
+        "tests/unit/models/tabdiff/test_checkpoint.py",
+        "tests/unit/models/tabdiff/test_config_wiring.py",
+        "tests/unit/models/tabdiff/test_diffusion_helpers.py",
+        "tests/unit/models/tabdiff/test_fresh_process_sample.py",
+        "tests/unit/models/tabdiff/test_gradients.py",
+        "tests/unit/models/tabdiff/test_noise_ema.py",
+        "tests/unit/models/tabdiff/test_public_model_imports.py",
+        "tests/unit/models/tabdiff/test_trainer_helpers.py"
       ],
       "verification": [
         {
@@ -300,12 +312,28 @@
           "code_state": "bz-tabdiff @ b920ef7 + uncommitted model/ extract and tracker/docs updates",
           "environment": "SLURM cursor-agent 448748 on bn104",
           "evidence": "OK after marking superseded historical blocked checks as skipped; validate_tasks.py run in this increment."
+        },
+        {
+          "criterion": "Production tabdiff.main binds midst_toolkit.models.tabdiff.model",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q && env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/integration/models/tabdiff -q",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 6a10158 + uncommitted tabdiff/main.py public model imports",
+          "environment": "SLURM 449231 A40 on bn082; Magic env unset; PYTHONDONTWRITEBYTECODE=1",
+          "evidence": "AST: main.py imports Model/UniModMLP/UnifiedCtimeDiffusion/LogLinearNoise_PerColumn/PowerMeanNoise_PerColumn from midst_toolkit.models.tabdiff.model; no tabdiff.modules/models model imports remain. Unit+B5: 111 passed, 1 deselected, 4 xfailed. Log: .worklog/logs/2026-12-01-tabdiff-prod-model-import-unit.txt. Integration all: 16 passed. Log: .worklog/logs/2026-12-01-tabdiff-prod-model-import-integration.txt. Vendored re-exports retained for tests/path_helper."
+        },
+        {
+          "criterion": "Tests and golden_runner import midst_toolkit.models.tabdiff.model",
+          "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q && env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/integration/models/tabdiff -q",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 6a10158 + uncommitted production main + test/golden_runner public model imports + test_public_model_imports.py",
+          "environment": "SLURM 449231 A40 on bn082; Magic env unset; PYTHONDONTWRITEBYTECODE=1",
+          "evidence": "Unit+B5: 112 passed, 1 deselected, 4 xfailed (includes public-vs-shim pin). Log: .worklog/logs/2026-12-01-tabdiff-step2-public-imports-unit.txt. Integration: 16 passed. Log: .worklog/logs/2026-12-01-tabdiff-step2-public-imports-integration.txt. tests/reference/tabdiff_original left on upstream import paths. Vendored re-exports remain as temporary shim."
         }
       ],
       "checkpoint": "4217249",
       "blocker": null,
-      "next_action": "Gate C model/ extract verified and pushed at 4217249. Later layout moves (dataset/preprocessing/pipeline) only when explicitly asked. Do not amend 4217249.",
-      "notes": "2026-12-01 model/ extract landed in 4217249: canonical sources under midst_toolkit.models.tabdiff.model/{modules,diffusion,noise_schedule}.py; vendored tabdiff.modules.* / tabdiff.models.* are thin re-exports. Transformer folded into model/modules.py. Behavior-preserving layout only. Post-move suites green on 448748; full integration (16) green on A40 449231. Earlier predicate + re-pin evidence retained."
+      "next_action": "Public model path used by production main + tests/golden_runner (uncommitted). Next when asked: utils.py extract, or remove vendored model re-exports once unused, or commit/push. Do not amend 4217249/6a10158.",
+      "notes": "2026-12-01 model/ extract landed in 4217249: canonical sources under midst_toolkit.models.tabdiff.model/{modules,diffusion,noise_schedule}.py; vendored tabdiff.modules.* / tabdiff.models.* are thin re-exports. Transformer folded into model/modules.py. Behavior-preserving layout only. Post-move suites green on 448748; full integration (16) green on A40 449231. Earlier predicate + re-pin evidence retained. 2026-12-01 follow-up: tabdiff/main.py now imports model symbols from midst_toolkit.models.tabdiff.model; thin tabdiff.* re-exports remain for tests. 2026-12-01 step 2: tests/golden_runner import midst_toolkit.models.tabdiff.model; added test_public_model_imports.py pin vs vendored re-exports."
     },
     {
       "id": "TD-B3",

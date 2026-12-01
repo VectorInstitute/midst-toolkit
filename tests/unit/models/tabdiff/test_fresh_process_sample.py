@@ -13,8 +13,7 @@ import torch
 
 def test_fresh_process_loads_bundle_and_samples(tabdiff_dir: Path, tmp_path: Path) -> None:
     """Sampling after load must work in a new interpreter (not just in-memory)."""
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
 
     device = torch.device("cpu")
     categories = np.array([3, 4], dtype=np.int64)
@@ -81,8 +80,7 @@ def test_fresh_process_loads_bundle_and_samples(tabdiff_dir: Path, tmp_path: Pat
             stub = types.ModuleType("icecream")
             stub.install = lambda: None
             sys.modules["icecream"] = stub
-        from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-        from tabdiff.modules.main_modules import Model, UniModMLP
+        from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
         categories = np.array([3, 4], dtype=np.int64)
         d_numerical = 2
         device = torch.device("cpu")

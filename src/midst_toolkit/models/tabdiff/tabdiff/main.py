@@ -10,9 +10,9 @@ import numpy as np
 import torch
 import wandb
 from tabdiff.metrics import TabMetrics
-from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-from tabdiff.modules.main_modules import Model, UniModMLP
 from tabdiff.trainer import Trainer
+
+from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
 from torch.utils.data import DataLoader
 from utils_train import TabDiffDataset
 
@@ -197,7 +197,10 @@ def main(args):
         if (
             main_model_configs["diffusion_params"]["scheduler"] == "power_mean_per_column"
         ):  # if learnable schedule is enabled in the main model, we need to infer noise params of the target column from the main model ckpt and train the y_only model with those params
-            from tabdiff.models.noise_schedule import LogLinearNoise_PerColumn, PowerMeanNoise_PerColumn
+            from midst_toolkit.models.tabdiff.model import (
+                LogLinearNoise_PerColumn,
+                PowerMeanNoise_PerColumn,
+            )
 
             if info["task_type"] == "regression":
                 noise_schedule = PowerMeanNoise_PerColumn(

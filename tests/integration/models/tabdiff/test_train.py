@@ -33,8 +33,7 @@ def scratch_dir(tmp_path: Path) -> Path:
 def _build_train_stack(processed_dir: Path, fixture: golden_runner.Fixture, ckpt_dir: Path, result_dir: Path):
     """Construct diffusion + Trainer from processed fixture data (CPU, golden protocol flags)."""
     load_implementation()
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
     from tabdiff.trainer import Trainer
     from utils_train import TabDiffDataset
 
@@ -139,8 +138,7 @@ def test_train_reload_checkpoint_and_synthesize(scratch_dir: Path, fixture_key: 
     reload_result.mkdir()
 
     load_implementation()
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
     from tabdiff.trainer import Trainer
     from utils_train import TabDiffDataset
 

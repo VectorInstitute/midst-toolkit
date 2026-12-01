@@ -8,7 +8,7 @@ import torch
 
 
 def test_power_mean_and_log_linear_endpoints(tabdiff_dir: Path) -> None:
-    from tabdiff.models.noise_schedule import LogLinearNoise, PowerMeanNoise
+    from midst_toolkit.models.tabdiff.model import LogLinearNoise, PowerMeanNoise
 
     power = PowerMeanNoise(sigma_min=0.002, sigma_max=80, rho=7)
     log_linear = LogLinearNoise(eps_max=1e-3, eps_min=1e-5)
@@ -26,7 +26,7 @@ def test_power_mean_and_log_linear_endpoints(tabdiff_dir: Path) -> None:
 
 
 def test_per_column_noise_shapes(tabdiff_dir: Path) -> None:
-    from tabdiff.models.noise_schedule import LogLinearNoise_PerColumn, PowerMeanNoise_PerColumn
+    from midst_toolkit.models.tabdiff.model import LogLinearNoise_PerColumn, PowerMeanNoise_PerColumn
 
     num_schedule = PowerMeanNoise_PerColumn(num_numerical=4, rho_init=7.0, rho_offset=5.0)
     cat_schedule = LogLinearNoise_PerColumn(num_categories=3, k_init=-6.0, k_offset=1.0)
@@ -47,7 +47,7 @@ def test_power_mean_per_column_inverse_to_t_round_trip(tabdiff_dir: Path) -> Non
 
     An operand swap in the σ→t map must fail here without needing Magic sampling.
     """
-    from tabdiff.models.noise_schedule import PowerMeanNoise_PerColumn
+    from midst_toolkit.models.tabdiff.model import PowerMeanNoise_PerColumn
 
     schedule = PowerMeanNoise_PerColumn(num_numerical=3, rho_init=7.0, rho_offset=5.0)
     t = torch.tensor([[0.0], [0.3], [1.0]])

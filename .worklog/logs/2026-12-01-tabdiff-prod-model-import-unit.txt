@@ -1,0 +1,10 @@
+ast ok: production main imports public model package only for model symbols
+........................x.xx............................................ [ 62%]
+.............................x.............                              [100%]
+=============================== warnings summary ===============================
+tests/unit/models/tabdiff/test_checkpoint.py::test_checkpoint_bundle_requires_denoiser_and_schedules
+  /fs02/home/behnzaman/midst-toolkit/src/midst_toolkit/models/tabdiff/model/noise_schedule.py:17: SyntaxWarning: invalid escape sequence '\i'
+    """
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+111 passed, 1 deselected, 4 xfailed, 1 warning in 20.99s

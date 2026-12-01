@@ -10,8 +10,7 @@ import torch
 
 def test_mixed_loss_produces_finite_grads_for_denoise_and_schedules(tabdiff_dir: Path) -> None:
     """A nondegenerate batch should backprop into denoise_fn and learnable schedules."""
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
 
     device = torch.device("cpu")
     categories = np.array([3, 4], dtype=np.int64)

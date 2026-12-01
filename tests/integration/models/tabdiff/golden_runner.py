@@ -202,8 +202,7 @@ def run_train_and_sample(
     """Train TabDiff for ``NUM_TRAIN_EPOCHS`` epochs and draw ``NUM_SAMPLES`` samples."""
     fixture = fixture or FIXTURES["berka"]
     impl_dir = load_implementation()
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
     from tabdiff.trainer import Trainer
     from utils_train import TabDiffDataset
 

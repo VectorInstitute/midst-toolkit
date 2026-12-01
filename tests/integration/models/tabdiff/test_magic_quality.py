@@ -409,8 +409,7 @@ def _train_and_sample(
     keep_eval_checkpoints: bool,
 ):
     load_implementation()
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
     from tabdiff.trainer import Trainer
     from utils_train import TabDiffDataset
 

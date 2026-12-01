@@ -18,8 +18,7 @@ def _load_raw_config() -> dict:
 
 def test_load_config_wires_train_and_diffusion_from_toml(tabdiff_dir: Path) -> None:
     """Shipped TOML must expose the keys needed to build UniModMLP + diffusion + train kwargs."""
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
 
     raw = _load_raw_config()
     for section in ("unimodmlp_params", "diffusion_params", "train", "data", "sample"):
@@ -60,9 +59,13 @@ def test_load_config_wires_train_and_diffusion_from_toml(tabdiff_dir: Path) -> N
 
 
 def test_scheduler_config_selects_per_column_noise_modules(tabdiff_dir: Path) -> None:
-    from tabdiff.models.noise_schedule import LogLinearNoise_PerColumn, PowerMeanNoise_PerColumn
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import (
+        LogLinearNoise_PerColumn,
+        Model,
+        PowerMeanNoise_PerColumn,
+        UniModMLP,
+        UnifiedCtimeDiffusion,
+    )
 
     raw = _load_raw_config()
     # Default TOML uses non-per-column names; golden/protocol overrides these.

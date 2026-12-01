@@ -11,8 +11,7 @@ from midst_toolkit.common.random import set_all_random_seeds, unset_all_random_s
 
 
 def _tiny_diffusion(device: torch.device):
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
 
     categories = np.array([3, 4], dtype=np.int64)
     d_numerical = 2

@@ -9,8 +9,7 @@ import torch
 
 
 def _tiny_trainer(tabdiff_dir: Path, tmp_path: Path):
-    from tabdiff.models.unified_ctime_diffusion import UnifiedCtimeDiffusion
-    from tabdiff.modules.main_modules import Model, UniModMLP
+    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
     from tabdiff.trainer import Trainer
 
     categories = np.array([3, 4], dtype=np.int64)
