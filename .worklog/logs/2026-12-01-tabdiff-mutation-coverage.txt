@@ -1,0 +1,61 @@
+........................x.xx............................................ [ 58%]
+............................x......................                      [100%]
+=============================== warnings summary ===============================
+tests/unit/models/tabdiff/test_checkpoint.py::test_checkpoint_bundle_requires_denoiser_and_schedules
+  /fs02/home/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/work/src/midst_toolkit/models/tabdiff/tabdiff/models/noise_schedule.py:17: SyntaxWarning: invalid escape sequence '\i'
+    """
+
+tests/integration/models/tabdiff/test_magic_quality.py::test_magic_short_train_and_alpha_precision
+  /h/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/work/src/midst_toolkit/evaluation/quality/synthcity/metric.py:110: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:213.)
+    model.fit(torch.from_numpy(x_gt))
+
+tests/integration/models/tabdiff/test_magic_quality.py::test_magic_short_train_and_alpha_precision
+  /h/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/work/src/midst_toolkit/evaluation/quality/synthcity/one_class.py:158: UserWarning: To copy construct from a tensor, it is recommended to use sourceTensor.detach().clone() or sourceTensor.detach().clone().requires_grad_(True), rather than torch.tensor(sourceTensor).
+    self.X = torch.tensor(x_train.reshape((-1, self.input_dim))).float()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+119 passed, 4 xfailed, 3 warnings in 68.47s (0:01:08)
+<unknown>:17: SyntaxWarning: invalid escape sequence '\i'
+/fs02/home/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/work/src/midst_toolkit/models/tabdiff/tabdiff/models/noise_schedule.py:17: SyntaxWarning: invalid escape sequence '\i'
+  """
+<unknown>:17: SyntaxWarning: invalid escape sequence '\i'
+/fs02/home/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/work/src/midst_toolkit/models/tabdiff/tabdiff/models/noise_schedule.py:17: SyntaxWarning: invalid escape sequence '\i'
+  """
+<unknown>:17: SyntaxWarning: invalid escape sequence '\i'
+Wrote JSON report to /h/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/coverage/coverage.json
+<unknown>:17: SyntaxWarning: invalid escape sequence '\i'
+/fs02/home/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/work/src/midst_toolkit/models/tabdiff/tabdiff/models/noise_schedule.py:17: SyntaxWarning: invalid escape sequence '\i'
+  """
+<unknown>:17: SyntaxWarning: invalid escape sequence '\i'
+/fs02/home/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/work/src/midst_toolkit/models/tabdiff/tabdiff/models/noise_schedule.py:17: SyntaxWarning: invalid escape sequence '\i'
+  """
+<unknown>:17: SyntaxWarning: invalid escape sequence '\i'
+Wrote HTML report to /h/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/coverage/html/index.html
+<unknown>:17: SyntaxWarning: invalid escape sequence '\i'
+mutmut missing
+cosmic_ray missing
+mutatest missing
+mutpy missing
+22 /h/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153/coverage/coverage-report.txt
+Name                                                                         Stmts   Miss  Cover   Missing
+----------------------------------------------------------------------------------------------------------
+src/midst_toolkit/models/tabdiff/download_dataset.py                            22     22     0%   1-46
+src/midst_toolkit/models/tabdiff/eval_impute.py                                 58     58     0%   1-81
+src/midst_toolkit/models/tabdiff/main.py                                        32     32     0%   1-46
+src/midst_toolkit/models/tabdiff/process_dataset.py                            283     67    76%   15-26, 30-68, 73, 135, 137, 139, 151-153, 188-197, 202-203, 305-307, 316, 325, 390-408
+src/midst_toolkit/models/tabdiff/src/__init__.py                                 9      0   100%
+src/midst_toolkit/models/tabdiff/src/data.py                                   499    235    53%   41-42, 45-46, 49-50, 54-55, 70-83, 94, 98, 102, 106, 110, 114, 117, 121-124, 127, 134-146, 152-173, 184-203, 212, 214, 231, 236, 282-289, 297-307, 388-397, 404-413, 419, 427, 453-461, 491-494, 498-502, 507, 511, 527-528, 538, 545-547, 553-563, 573-580, 583, 586-595, 603-611, 620-623, 639, 659-670, 673-677, 680-684, 687, 691-694, 698-704, 708-712, 716-737, 741-754, 772-797, 804-809
+src/midst_toolkit/models/tabdiff/src/env.py                                     24     13    46%   17-21, 25, 31-39
+src/midst_toolkit/models/tabdiff/src/metrics.py                                106     79    25%   19-35, 38, 41, 44, 47, 50, 53-64, 68, 71, 74-87, 90-98, 102-105, 111-129, 140-157
+src/midst_toolkit/models/tabdiff/src/util.py                                   217    136    37%   37, 46, 51-65, 69, 77, 93-94, 103-106, 114-115, 119, 123, 127, 131, 137-147, 151, 155, 159-160, 164, 168, 172, 178-182, 186, 193-226, 230, 238, 246-281, 285-300, 309-316, 320-327, 331-332, 335-337
+src/midst_toolkit/models/tabdiff/tabdiff/main.py                               182    152    16%   47-316, 320-331
+src/midst_toolkit/models/tabdiff/tabdiff/models/noise_schedule.py               81      5    94%   13, 20, 35, 38, 104
+src/midst_toolkit/models/tabdiff/tabdiff/models/unified_ctime_diffusion.py     350    108    69%   71-72, 86, 93, 109-118, 335, 386-391, 432-455, 479-495, 504-596
+src/midst_toolkit/models/tabdiff/tabdiff/modules/main_modules.py                95      6    94%   12, 122, 133-134, 159, 165
+src/midst_toolkit/models/tabdiff/tabdiff/modules/transformer.py                155     15    90%   15-17, 35, 73, 87, 90, 107-109, 127, 135, 201, 204, 224
+src/midst_toolkit/models/tabdiff/tabdiff/trainer.py                            416    154    63%   171, 203-204, 220, 232, 242-247, 263, 293, 340-391, 394-436, 439-442, 445-491, 495, 507-508, 516-521, 535, 557-620
+src/midst_toolkit/models/tabdiff/utils_train.py                                141     16    89%   12-13, 16-21, 24, 163-164, 181, 202-203, 221-222, 236, 248
+tests/integration/models/tabdiff/check_magic_comparison.py                      82     11    87%   117-126, 130
+tests/integration/models/tabdiff/test_magic_quality.py                         501     68    86%   97, 111, 173, 180, 260, 293, 306-307, 336, 339, 345, 348, 353, 357, 375, 377, 502, 529-537, 548-562, 580-611, 659-660, 683, 687, 869-872, 895-916
+----------------------------------------------------------------------------------------------------------
+TOTAL                                                                         3253   1177    64%

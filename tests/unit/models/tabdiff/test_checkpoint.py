@@ -235,13 +235,23 @@ def test_sample_all_keeps_valid_rows_from_mixed_nan_batch(tabdiff_dir: Path) -> 
     """keep_nan_samples=False retains non-NaN rows in order and tops up only the shortfall.
 
     Distinct nonzero sentinels detect an incorrect implementation that drops the whole
-    first batch and fills solely from later batches.
+    first batch and fills solely from later batches. A hard cap on ``sample()`` calls
+    fails fast if a broken filter yields empty batches and ``sample_all`` would hang.
     """
     device = torch.device("cpu")
     diffusion, _, _ = _tiny_diffusion(device)
     produced: list[torch.Tensor] = []
+    # Correct path: one mixed batch (3 valid) + one top-up batch. A third call means
+    # the filter made no progress (e.g. inverted/empty mask) and would loop forever.
+    max_sample_calls = 2
 
     def fake_sample(num_samples: int) -> torch.Tensor:
+        if len(produced) >= max_sample_calls:
+            raise AssertionError(
+                f"sample_all called sample() more than {max_sample_calls} times "
+                f"({len(produced) + 1}); likely empty-batch non-progress under "
+                "keep_nan_samples=False"
+            )
         if not produced:
             rows = torch.tensor(
                 [

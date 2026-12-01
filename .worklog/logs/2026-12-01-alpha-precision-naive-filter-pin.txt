@@ -1,0 +1,20 @@
+/h/behnzaman/midst-toolkit/.venv/bin/python: can't open file '/tmp/probe_alpha_precision_bug.py': [Errno 2] No such file or directory
+srun: error: bn104: task 0: Exited with exit code 2
+broken_rc 1
+-----------------------
+[92mINFO [0m:      delta_precision_alpha_naive: 0.9
+[92mINFO [0m:      delta_coverage_beta_naive: 0.4
+[92mINFO [0m:      authenticity_naive: 0.7
+[92mINFO [0m:      delta_precision_alpha_OC: 0.95
+------------------------------ Captured log call -------------------------------
+INFO     midst_toolkit:alpha_precision.py:26 delta_precision_alpha_naive: 0.9
+INFO     midst_toolkit:alpha_precision.py:26 delta_coverage_beta_naive: 0.4
+INFO     midst_toolkit:alpha_precision.py:26 authenticity_naive: 0.7
+INFO     midst_toolkit:alpha_precision.py:26 delta_precision_alpha_OC: 0.95
+/fs02/home/behnzaman/midst-toolkit/src/midst_toolkit/evaluation/quality/alpha_precision.py:25: RuntimeError: dictionary changed size during iteration
+=========================== short test summary info ============================
+FAILED tests/unit/evaluation/quality/test_alpha_precision_naive_filter.py::test_naive_only_filters_after_iteration_without_mutating_during_loop
+1 failed in 6.67s
+
+OLD_BUG_KILLED
+SRC_RESTORED_FIXED

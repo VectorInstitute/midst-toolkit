@@ -188,7 +188,7 @@
     },
     {
       "id": "TD-C",
-      "goal": "Gate C — first layout move toward tabsyn-shaped package (model/)",
+      "goal": "Gate C \u2014 first layout move toward tabsyn-shaped package (model/)",
       "scope": "Implement a read-only gate for the saved 8000-epoch Magic comparison, then extract model/modules.py, model/diffusion.py, model/noise_schedule.py from vendored tabdiff/; retarget imports; stop after first green move.",
       "depends_on": [
         "TD-A",
@@ -421,6 +421,49 @@
       "blocker": null,
       "next_action": "Re-pin completed 2026-12-01 (integration_test selector deselected these 7 unmarked harness tests; prior B5 verification remains current). TD-C next.",
       "notes": "Harness now requires best_ema for artifact runs, rejects invalid/sanitized latents before inverse, scores reloaded samples.csv, and refuses rmtree of protected .magic/run1/run2 (including resolved aliases). Non-artifact short path still labels final_live_weights and skips density/MLE/C2ST. GPU two-run evidence remains on TD-B3. Limitation: .run_magic_quality.sh still defaults ARTIFACT_DIR to .magic; harness will refuse to delete that protected root rather than wipe 448424 artifacts. 2026-12-01 short re-pin: unit path did not include this file; integration -m integration_test deselected the 7 unmarked harness tests and executed only test_magic_short_train_and_alpha_precision."
+    },
+    {
+      "id": "TD-MUT",
+      "goal": "Mutation-testing audit of TabDiff implementation and functional harness at 7a27ce3",
+      "scope": "Isolated audit only: measure whether existing tests detect plausible regressions. No survivor fixes, no model/ extraction, no production edits in live checkout beyond tracker/worklog/logs.",
+      "depends_on": [
+        "TD-B3",
+        "TD-B4",
+        "TD-B5"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Candidate HEAD/origin/bz-tabdiff reconciled to 7a27ce3 (stale e4423c4 noted)",
+        "Isolation under shared FS with pristine/work; PYTHONPATH proof that mutation targets load from work/",
+        "Live and isolated baselines recorded; work overlays for dirty alpha_precision + design notes documented",
+        "Manual M1-M10 executed with per-mutant restore; blind B1-B5 from coverage executed",
+        "Results JSONL + manifest + report under .worklog/logs/; survivors reported honestly without fixes",
+        "TD-C remains in_progress; model/ extraction not started"
+      ],
+      "changed_files": [
+        ".agent/tasks/tasks.json",
+        ".worklog/2026-12-01.md",
+        ".worklog/logs/2026-12-01-tabdiff-mutation-manifest.json",
+        ".worklog/logs/2026-12-01-tabdiff-mutation-results.jsonl",
+        ".worklog/logs/2026-12-01-tabdiff-mutation-report.md",
+        "tests/unit/models/tabdiff/test_checkpoint.py",
+        "tests/unit/models/tabdiff/test_noise_ema.py"
+      ],
+      "verification": [
+        {
+          "criterion": "Mutation audit executed on isolated 7a27ce3 with restoration proof",
+          "command": "python -c \"import json; from pathlib import Path; rows=[json.loads(l) for l in Path('.worklog/logs/2026-12-01-tabdiff-mutation-results.jsonl').read_text().splitlines() if l.strip()]; print(sorted({json.loads(l)['id'] for l in Path('.worklog/logs/2026-12-01-tabdiff-mutation-results.jsonl').read_text().splitlines() if l.strip()}))\"",
+          "result": "passed",
+          "code_state": "bz-tabdiff @ 7a27ce3; live TabDiff paths clean vs HEAD; unrelated dirty trees untouched; isolation at .worklog/logs/tabdiff-mut-iso-202612011153",
+          "environment": "SLURM bash job 448749 on bn104 (user-requested); live venv python/pytest/torch; Magic env vars unset; no mutmut installed (manual path)",
+          "evidence": "Manual M1-M10 + M7b/M7c + blind B1-B5 executed. Required M1-M10: 9 killed, 0 survived, 1 inconclusive (M7 hang). Blind: 5/5 killed. Combined primary score 14/14 excluding 1 inconclusive. Report: .worklog/logs/2026-12-01-tabdiff-mutation-report.md. Final iso baseline 110 passed, 1 deselected, 4 xfailed. No commit/push; no model/ dir; .magic artifacts untouched."
+        }
+      ],
+      "checkpoint": "7a27ce3",
+      "blocker": null,
+      "next_action": "Mutation-audit follow-ups landed (sample_all hang pin + per-column inverse_to_t pin). TD-C model/ extract remains the next Gate C increment when authorized.",
+      "notes": "Not a TD-C substitute. M7 invert-mask and M7b empty-batch hang (inconclusive); M7c sanitize-instead-of-drop killed by unit pin. B5 survived unit/nonintegration and was killed only by Magic integration InvalidLatentSamplesError. Follow-up 2026-12-01: test_sample_all_keeps_valid_rows_from_mixed_nan_batch now fail-fast caps sample() calls so M7-style inverted/empty filters fail instead of hanging. Follow-up 2026-12-01: added PowerMeanNoise_PerColumn.inverse_to_t round-trip unit pin (B5 gap)."
     }
   ]
 }

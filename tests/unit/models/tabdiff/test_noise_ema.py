@@ -42,6 +42,25 @@ def test_per_column_noise_shapes(tabdiff_dir: Path) -> None:
     assert torch.all(cat_schedule.k() > 1.0)
 
 
+def test_power_mean_per_column_inverse_to_t_round_trip(tabdiff_dir: Path) -> None:
+    """Pin PowerMeanNoise_PerColumn.inverse_to_t (unit suite previously only pinned the scalar class).
+
+    An operand swap in the σ→t map must fail here without needing Magic sampling.
+    """
+    from tabdiff.models.noise_schedule import PowerMeanNoise_PerColumn
+
+    schedule = PowerMeanNoise_PerColumn(num_numerical=3, rho_init=7.0, rho_offset=5.0)
+    t = torch.tensor([[0.0], [0.3], [1.0]])
+    sigma = schedule.total_noise(t)
+    recovered = schedule.inverse_to_t(sigma)
+    assert recovered.shape == (3, 3)
+    expected = t.expand_as(recovered)
+    assert torch.allclose(recovered, expected, rtol=1e-5, atol=1e-6)
+    # Monotonic interior: larger σ must map to larger t on each column.
+    assert torch.all(recovered[1] > recovered[0])
+    assert torch.all(recovered[2] > recovered[1])
+
+
 def test_update_ema_rate_extremes(tabdiff_dir: Path) -> None:
     import utils_train
 

@@ -1,0 +1,246 @@
+{
+  "audit_date": "2026-12-01",
+  "candidate": "7a27ce3efa7c8559f18047d46182f8d46720fab8",
+  "branch": "bz-tabdiff",
+  "allocation": {
+    "job": "448749",
+    "name": "bash",
+    "node": "bn104",
+    "partition": "cpu_b2"
+  },
+  "isolation": "/h/behnzaman/midst-toolkit/.worklog/logs/tabdiff-mut-iso-202612011153",
+  "note_stale_ref": "e4423c4 in .tomorrow/.worklog is stale; candidate is 7a27ce3",
+  "tool": "manual (mutmut/cosmic_ray/mutatest/mutpy unavailable; no project install)",
+  "overlays_on_work_only": [
+    "alpha_precision.py dirty-live fix for dict-iteration bug",
+    ".notes/tabdiff-DESIGN.md for design-doc test parity"
+  ],
+  "mutants": [
+    {
+      "id": "M1",
+      "kind": "manual",
+      "file": "tests/integration/models/tabdiff/test_magic_quality.py",
+      "function": "_deletion_would_remove_protected",
+      "mutation": "always return True so harmless scratch cleanup is refused",
+      "operator": "return-value change",
+      "targeted_tests": [
+        "tests/integration/models/tabdiff/test_magic_quality.py::test_safe_cleanup_refuses_protected_magic_paths"
+      ],
+      "expected_catcher": "test_safe_cleanup_refuses_protected_magic_paths",
+      "status": "planned"
+    },
+    {
+      "id": "M2",
+      "kind": "manual",
+      "file": "tests/integration/models/tabdiff/check_magic_comparison.py",
+      "function": "validate_report",
+      "mutation": "return 10 before validation",
+      "operator": "early return",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_magic_comparison.py"
+      ],
+      "expected_catcher": "test_rejects_vacuous_weight_equality and suite",
+      "status": "planned"
+    },
+    {
+      "id": "M3",
+      "kind": "manual",
+      "file": "tests/integration/models/tabdiff/test_magic_quality.py",
+      "function": "_select_eval_checkpoint",
+      "mutation": "when require_best_ema=True return None instead of raising/returning path",
+      "operator": "return-value change",
+      "targeted_tests": [
+        "tests/integration/models/tabdiff/test_magic_quality.py::test_artifact_missing_best_ema_fails_before_sampling"
+      ],
+      "expected_catcher": "test_artifact_missing_best_ema_fails_before_sampling",
+      "status": "planned"
+    },
+    {
+      "id": "M4",
+      "kind": "manual",
+      "file": "tests/integration/models/tabdiff/test_magic_quality.py",
+      "function": "_load_bundle",
+      "mutation": "omit cat_schedule.load_state_dict",
+      "operator": "dropped statement",
+      "targeted_tests": [
+        "tests/integration/models/tabdiff/test_magic_quality.py::test_load_bundle_applies_denoiser_and_both_schedules"
+      ],
+      "expected_catcher": "test_load_bundle_applies_denoiser_and_both_schedules",
+      "status": "planned"
+    },
+    {
+      "id": "M5",
+      "kind": "manual",
+      "file": "tests/integration/models/tabdiff/test_magic_quality.py",
+      "function": "_reject_invalid_latent_samples",
+      "mutation": "return early without checking bad.any()",
+      "operator": "dropped statement",
+      "targeted_tests": [
+        "tests/integration/models/tabdiff/test_magic_quality.py::test_reject_invalid_and_sanitized_latent_rows_before_inverse"
+      ],
+      "expected_catcher": "test_reject_invalid_and_sanitized_latent_rows_before_inverse",
+      "status": "planned"
+    },
+    {
+      "id": "M6",
+      "kind": "manual",
+      "file": "tests/integration/models/tabdiff/test_magic_quality.py",
+      "function": "_samples_for_artifact_metrics",
+      "mutation": "write samples.csv but return original in-memory DataFrame",
+      "operator": "return-value change",
+      "targeted_tests": [
+        "tests/integration/models/tabdiff/test_magic_quality.py::test_artifact_scoring_uses_reloaded_samples_csv"
+      ],
+      "expected_catcher": "test_artifact_scoring_uses_reloaded_samples_csv",
+      "status": "planned"
+    },
+    {
+      "id": "M7",
+      "kind": "manual",
+      "file": "src/midst_toolkit/models/tabdiff/tabdiff/models/unified_ctime_diffusion.py",
+      "function": "UnifiedCtimeDiffusion.sample_all",
+      "mutation": "with keep_nan_samples=False, invert valid-row mask (keep NaN rows, drop finite)",
+      "operator": "conditional flip",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_checkpoint.py::test_sample_all_keeps_valid_rows_from_mixed_nan_batch"
+      ],
+      "expected_catcher": "test_sample_all_keeps_valid_rows_from_mixed_nan_batch",
+      "status": "executed_inconclusive_timeout",
+      "notes": "invert mask caused sample_all infinite loop (empty batches); timeout=inconclusive"
+    },
+    {
+      "id": "M8",
+      "kind": "manual",
+      "file": "src/midst_toolkit/models/tabdiff/tabdiff/trainer.py",
+      "function": "Trainer.run_loop",
+      "mutation": "change curr_epoch > 4000 to curr_epoch >= 4000 for best checkpoint gates",
+      "operator": "boundary shift",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_checkpoint.py::test_best_checkpoints_not_written_when_loop_ends_at_epoch_4000",
+        "tests/unit/models/tabdiff/test_checkpoint.py::test_best_checkpoints_write_live_and_ema_weights_after_epoch_4000"
+      ],
+      "expected_catcher": "test_best_checkpoints_not_written_when_loop_ends_at_epoch_4000",
+      "status": "planned"
+    },
+    {
+      "id": "M9",
+      "kind": "manual",
+      "file": "src/midst_toolkit/models/tabdiff/tabdiff/trainer.py",
+      "function": "Trainer.__init__",
+      "mutation": "parse penultimate filename token as epoch instead of last token",
+      "operator": "swapped token index",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_checkpoint.py::test_trainer_ckpt_path_resumes_at_epoch_encoded_in_filename"
+      ],
+      "expected_catcher": "test_trainer_ckpt_path_resumes_at_epoch_encoded_in_filename",
+      "status": "planned"
+    },
+    {
+      "id": "M10",
+      "kind": "manual",
+      "file": "src/midst_toolkit/models/tabdiff/process_dataset.py",
+      "function": "process_data",
+      "mutation": "ignore supplied test_path and always resplit via train_val_test_split",
+      "operator": "conditional flip",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_preprocess.py::test_process_data_with_test_path_does_not_resplit[berka]",
+        "tests/unit/models/tabdiff/test_preprocess.py::test_process_data_with_test_path_does_not_resplit[diabetes]"
+      ],
+      "expected_catcher": "test_process_data_with_test_path_does_not_resplit",
+      "status": "planned"
+    },
+    {
+      "id": "B1",
+      "kind": "blind",
+      "file": "src/midst_toolkit/models/tabdiff/tabdiff/trainer.py",
+      "function": "Trainer._anneal_lr",
+      "mutation": "ignore frac_done; always set lr=self.init_lr",
+      "operator": "constant/schedule drop",
+      "rationale": "Covered LR anneal path; drop schedule factor to detect missing anneal assertions.",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_trainer_helpers.py::test_anneal_lr_scales_with_step_fraction"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "B2",
+      "kind": "blind",
+      "file": "src/midst_toolkit/models/tabdiff/tabdiff/models/unified_ctime_diffusion.py",
+      "function": "UnifiedCtimeDiffusion.q_xt",
+      "mutation": "hard strategy: flip rand < move_chance to >=",
+      "operator": "conditional flip",
+      "rationale": "Covered hard masking branch; invert mask decision without targeting a known test name.",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_diffusion_helpers.py"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "B3",
+      "kind": "blind",
+      "file": "tests/integration/models/tabdiff/check_magic_comparison.py",
+      "function": "_check_artifact_rows",
+      "mutation": "drop hashes[0]==hashes[1] requirement",
+      "operator": "dropped statement",
+      "rationale": "Covered harness artifact-hash identity gate outside M2 validate_report early-return.",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_magic_comparison.py"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "B4",
+      "kind": "blind",
+      "file": "src/midst_toolkit/models/tabdiff/utils_train.py",
+      "function": "update_ema",
+      "mutation": "no-op body (skip parameter copies)",
+      "operator": "dropped statement",
+      "rationale": "Covered EMA update used in training; drop updates to probe EMA pin depth.",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "B5",
+      "kind": "blind",
+      "file": "src/midst_toolkit/models/tabdiff/tabdiff/models/noise_schedule.py",
+      "function": "PowerMeanNoise_PerColumn.inverse_to_t",
+      "mutation": "swap subtraction operands in t mapping",
+      "operator": "swapped argument/operands",
+      "rationale": "Covered per-column inverse_to_t; operand swap should break schedule invertibility if tested.",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/"
+      ],
+      "status": "planned"
+    },
+    {
+      "id": "M7b",
+      "kind": "manual",
+      "file": "src/midst_toolkit/models/tabdiff/tabdiff/models/unified_ctime_diffusion.py",
+      "function": "UnifiedCtimeDiffusion.sample_all",
+      "mutation": "with keep_nan_samples=False, discard entire mixed batch (sample = sample[0:0])",
+      "operator": "dropped rows / empty batch",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_checkpoint.py::test_sample_all_keeps_valid_rows_from_mixed_nan_batch"
+      ],
+      "expected_catcher": "test_sample_all_keeps_valid_rows_from_mixed_nan_batch",
+      "status": "planned",
+      "replaces_reason": "M7 invert-mask hang; plan allowed discard-entire-batch alternative as separate entry"
+    },
+    {
+      "id": "M7c",
+      "kind": "manual",
+      "file": "src/midst_toolkit/models/tabdiff/tabdiff/models/unified_ctime_diffusion.py",
+      "function": "UnifiedCtimeDiffusion.sample_all",
+      "mutation": "with keep_nan_samples=False, sanitize NaN rows instead of dropping them",
+      "operator": "wrong branch body",
+      "targeted_tests": [
+        "tests/unit/models/tabdiff/test_checkpoint.py::test_sample_all_keeps_valid_rows_from_mixed_nan_batch"
+      ],
+      "expected_catcher": "test_sample_all_keeps_valid_rows_from_mixed_nan_batch",
+      "status": "planned",
+      "notes": "Fail-fast alternative after M7/M7b infinite-loop timeouts; still one deliberate break in sample_all."
+    }
+  ]
+}
