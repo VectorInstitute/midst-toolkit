@@ -333,14 +333,14 @@
           "criterion": "Drop unused vendored model re-export shims",
           "command": "env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/unit/models/tabdiff tests/integration/models/tabdiff/test_magic_quality.py -m \"not integration_test\" -q && env -u TABDIFF_MAGIC_EPOCHS -u TABDIFF_MAGIC_SAMPLES -u TABDIFF_MAGIC_ARTIFACT_DIR PYTHONDONTWRITEBYTECODE=1 uv run pytest tests/integration/models/tabdiff -q",
           "result": "passed",
-          "code_state": "bz-tabdiff @ 16024b9 + deleted tabdiff/{modules,models} model re-exports; test_public_model_imports pins public package and ModuleNotFoundError for shim paths; noise_schedule total_noise docstring is r\"\"\"",
+          "code_state": "bz-tabdiff @ 2b5f785; deleted tabdiff/{modules,models} model re-exports; test_public_model_imports pins public package and ModuleNotFoundError for shim paths; noise_schedule total_noise docstring is r\"\"\"",
           "environment": "SLURM 449231 A40 on bn082; Magic env unset; PYTHONDONTWRITEBYTECODE=1",
           "evidence": "Unit+B5: 116 passed, 1 deselected, 4 xfailed. Log: .worklog/logs/2026-12-01-tabdiff-step3-drop-shims-unit.txt. Integration: 16 passed. Log: .worklog/logs/2026-12-01-tabdiff-step3-drop-shims-integration.txt. Empty tabdiff/modules and tabdiff/models dirs remain untracked (no .py files)."
         }
       ],
-      "checkpoint": "shim-drop pending commit (base tip 16024b9; public imports @ 59ba1bb; model extract @ 4217249)",
+      "checkpoint": "2b5f785 (shim drop; public imports @ 59ba1bb; model extract @ 4217249)",
       "blocker": null,
-      "next_action": "Vendored model re-exports removed (step 3). Next when asked: utils.py extract or other layout moves. Do not amend 59ba1bb/5e1f13f/16024b9.",
+      "next_action": "Vendored model re-exports removed at 2b5f785. Next when asked: utils.py extract or other layout moves. Do not amend 59ba1bb/5e1f13f/16024b9/2b5f785.",
       "notes": "2026-12-01 model/ extract landed in 4217249: canonical sources under midst_toolkit.models.tabdiff.model/{modules,diffusion,noise_schedule}.py. Transformer folded into model/modules.py. Behavior-preserving layout only. Post-move suites green on 448748; full integration (16) green on A40 449231. Earlier predicate + re-pin evidence retained. 2026-12-01 follow-up: tabdiff/main.py and tests/golden_runner import midst_toolkit.models.tabdiff.model (59ba1bb). 2026-12-01 step 3: deleted disposable vendored re-exports tabdiff.modules.{main_modules,transformer} and tabdiff.models.{unified_ctime_diffusion,noise_schedule}; test_public_model_imports now asserts public __module__ and ModuleNotFoundError for those shim paths."
     },
     {
