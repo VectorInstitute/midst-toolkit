@@ -340,7 +340,7 @@
       ],
       "checkpoint": "632d30b (shim drop @ 2b5f785; public imports @ 59ba1bb; model extract @ 4217249)",
       "blocker": null,
-      "next_action": "Model extract / public bind / shim drop verified; TD-C-UTILS utils extract at 052069b. Later layout moves (dataset/…) only when asked. Do not amend 59ba1bb/5e1f13f/16024b9/2b5f785/632d30b/0ef3b8d/052069b.",
+      "next_action": "Model extract / public bind / shim drop verified; TD-C-UTILS utils extract at 052069b. Later layout moves (dataset/…) only when asked. Do not amend 59ba1bb/5e1f13f/16024b9/2b5f785/632d30b/0ef3b8d/052069b/acc366b.",
       "notes": "2026-12-01 model/ extract landed in 4217249: canonical sources under midst_toolkit.models.tabdiff.model/{modules,diffusion,noise_schedule}.py. Transformer folded into model/modules.py. Behavior-preserving layout only. Post-move suites green on 448748; full integration (16) green on A40 449231. Earlier predicate + re-pin evidence retained. 2026-12-01 follow-up: tabdiff/main.py and tests/golden_runner import midst_toolkit.models.tabdiff.model (59ba1bb). 2026-12-01 step 3: deleted disposable vendored re-exports tabdiff.modules.{main_modules,transformer} and tabdiff.models.{unified_ctime_diffusion,noise_schedule}; test_public_model_imports now asserts public __module__ and ModuleNotFoundError for those shim paths. Historical verification entries below are frozen; do not rewrite for TD-C-UTILS."
     },
     {
@@ -413,9 +413,9 @@
           "evidence": "OK: 10 tasks. TD-C-UTILS verified; TD-C historical evidence unchanged."
         }
       ],
-      "checkpoint": "052069b (utils extract)",
+      "checkpoint": "acc366b (utils extract @ 052069b)",
       "blocker": null,
-      "next_action": "STOP. Utils extract committed at 052069b. Do not continue into dataset.py. Later layout moves only when explicitly requested. Do not amend 052069b.",
+      "next_action": "STOP. Utils extract committed at 052069b (tip acc366b). Do not continue into dataset.py. Later layout moves only when explicitly requested. Do not amend 052069b/acc366b.",
       "notes": "Behavior-preserving layout only. Compatibility aliases retained this increment (trainer.recover_data / trainer.split_num_cat_target / utils_train.update_ema are public objects). Out of scope: dataset/preprocess/concat_y_to_X, eval migration, TabSyn dedupe, bug fixes/xfail removal, golden regen, Magic 8000-epoch, tests/reference, commit/push."
     },
     {
