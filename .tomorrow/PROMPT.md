@@ -3,7 +3,7 @@
 ---
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ 2b5f785 (TD-C model/ + public imports + shim drop verified).
+Continue TabDiff on branch bz-tabdiff @ 632d30b (TD-C model/ + public imports + shim drop verified).
 
 Read in order:
 1. .tomorrow/README.md (entire file — this is the forward plan)
@@ -12,7 +12,7 @@ Read in order:
 4. Skim .worklog/2026-12-01.md for decisions only (not a second status table)
 
 Reconcile the tracker with `git status` and the actual tree before acting. Do not trust stale notes over code.
-Current HEAD is 2b5f785 (includes Gate C model/ extract + public import bind + vendored model shim drop).
+Current HEAD is 632d30b (includes Gate C model/ extract + public import bind + vendored model shim drop).
 
 Current status (as of 2026-12-01 after shim drop):
 - TD-A/B/B2/B3/B4/B5/MUT = verified.
@@ -27,7 +27,7 @@ Required work this session (only if asked):
 2. Do not start those moves unless explicitly requested.
 
 Hard rules:
-- Do not amend pushed commits 2877428 / 5db8870 / 2d06636 / bbbdd96 / e4423c4 / 7a27ce3 / b920ef7 / 4217249 / 59ba1bb / 5e1f13f / 16024b9 / 2b5f785.
+- Do not amend pushed commits 2877428 / 5db8870 / 2d06636 / bbbdd96 / e4423c4 / 7a27ce3 / b920ef7 / 4217249 / 59ba1bb / 5e1f13f / 16024b9 / 2b5f785 / 632d30b.
 - Do not commit or push unless I ask.
 - Stage only TabDiff-related paths; ignore dirty clavaddpm, tartan_federer, rebuttal/ensemble PDFs, scripts.
 - Shell: reuse/create cursor-agent SLURM job; run checks with srun --jobid="$CURSOR_SLURM_JOBID" --overlap -c 4 bash -lc '...'. Never heavy work on the login node.

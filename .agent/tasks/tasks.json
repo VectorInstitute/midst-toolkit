@@ -338,9 +338,9 @@
           "evidence": "Unit+B5: 116 passed, 1 deselected, 4 xfailed. Log: .worklog/logs/2026-12-01-tabdiff-step3-drop-shims-unit.txt. Integration: 16 passed. Log: .worklog/logs/2026-12-01-tabdiff-step3-drop-shims-integration.txt. Empty tabdiff/modules and tabdiff/models dirs remain untracked (no .py files)."
         }
       ],
-      "checkpoint": "2b5f785 (shim drop; public imports @ 59ba1bb; model extract @ 4217249)",
+      "checkpoint": "632d30b (shim drop @ 2b5f785; public imports @ 59ba1bb; model extract @ 4217249)",
       "blocker": null,
-      "next_action": "Vendored model re-exports removed at 2b5f785. Next when asked: utils.py extract or other layout moves. Do not amend 59ba1bb/5e1f13f/16024b9/2b5f785.",
+      "next_action": "Vendored model re-exports removed at 2b5f785 (tip 632d30b). Next when asked: utils.py extract or other layout moves. Do not amend 59ba1bb/5e1f13f/16024b9/2b5f785/632d30b.",
       "notes": "2026-12-01 model/ extract landed in 4217249: canonical sources under midst_toolkit.models.tabdiff.model/{modules,diffusion,noise_schedule}.py. Transformer folded into model/modules.py. Behavior-preserving layout only. Post-move suites green on 448748; full integration (16) green on A40 449231. Earlier predicate + re-pin evidence retained. 2026-12-01 follow-up: tabdiff/main.py and tests/golden_runner import midst_toolkit.models.tabdiff.model (59ba1bb). 2026-12-01 step 3: deleted disposable vendored re-exports tabdiff.modules.{main_modules,transformer} and tabdiff.models.{unified_ctime_diffusion,noise_schedule}; test_public_model_imports now asserts public __module__ and ModuleNotFoundError for those shim paths."
     },
     {
