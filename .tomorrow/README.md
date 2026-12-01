@@ -1,13 +1,13 @@
 # TabDiff refactor — agent handoff (start here)
 
 **Updated:** 2026-12-01  
-**Branch:** `bz-tabdiff` @ `e4423c4` on `origin/bz-tabdiff`  
+**Branch:** `bz-tabdiff` @ `b920ef7` on `origin/bz-tabdiff`  
 **Upstream pin:** MinkaiXu/TabDiff `@ 5ecdb33`  
-**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`  
-Local tree may still have unrelated dirty files plus untracked `.agent/` / `.tomorrow/` / `.worklog`. Reconcile with `git status`.
+**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`  
+Local tree may still have unrelated dirty files. Reconcile with `git status`. Older notes that say current HEAD is `e4423c4` are stale.
 
 This folder is the **forward plan** for continuing the TabDiff → TabSyn-layout refactor.  
-Structured status lives in [`.agent/tasks/tasks.json`](../.agent/tasks/tasks.json) (`TD-A`, `TD-B`, `TD-B2`, `TD-B3`, `TD-B4`, `TD-B5`, `TD-C`).  
+Structured status lives in [`.agent/tasks/tasks.json`](../.agent/tasks/tasks.json) (`TD-A`, `TD-B`, `TD-B2`, `TD-B3`, `TD-B4`, `TD-B5`, `TD-MUT`, `TD-C`).  
 Done-work narrative: [`.worklog/2026-11-30.md`](../.worklog/2026-11-30.md), [`.worklog/2026-12-01.md`](../.worklog/2026-12-01.md).  
 Verification rubric: [`.agent/AGENT.md`](../.agent/AGENT.md).  
 Change-tracking policy: [`.agent/change_tracking.md`](../.agent/change_tracking.md).
@@ -19,19 +19,16 @@ Change-tracking policy: [`.agent/change_tracking.md`](../.agent/change_tracking.
 Copy from [PROMPT.md](PROMPT.md) (canonical paste block). Short form:
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ e4423c4 (origin).
+Continue TabDiff on branch bz-tabdiff @ b920ef7 (origin).
 Read .tomorrow/README.md (entire), then .agent/tasks/tasks.json and .agent/AGENT.md.
 Reconcile tracker with git status before acting.
 
-Status: TD-A verified; TD-B verified (recorded); TD-B2 tests are in e4423c4
-(50 passed, 3 xfailed on that commit; review is ship-with-fixes).
-TD-B3 Magic GPU pair is verified (SLURM 448424 COMPLETED; 10 nonempty pairs matched).
-TD-B4 and TD-B5 are verified. Short re-pin passed 2026-12-01 on 448748.
-TD-C is in progress: saved-report comparison predicate verified; model/ extract is unstarted.
-Predicate evidence is recorded. The next separate increment is model/; no move in this increment.
-Do not amend pushed commits. Do not commit unless asked. Stage only TabDiff-related paths.
-Ignore clavaddpm / tartan_federer / rebuttal noise. Use cursor-agent SLURM job for shell.
-Never regenerate goldens just to go green. Do not delete .magic/run1 or .magic/run2.
+Status: TD-A/B/B2/B3/B4/B5/MUT/C verified. Gate C model/ extract is verified on 448748 but uncommitted on tip b920ef7.
+Canonical model/: src/midst_toolkit/models/tabdiff/model/{modules,diffusion,noise_schedule}.py; old tabdiff.* paths are re-exports.
+Next: commit only if asked; later layout moves (dataset/preprocessing/…) only if explicitly requested.
+Do not amend pushed commits. Stage only TabDiff-related paths. Ignore clavaddpm / tartan_federer / rebuttal noise.
+Use cursor-agent SLURM job for shell. Never regenerate goldens just to go green.
+Do not delete .magic/run1 or .magic/run2.
 ```
 
 ---
@@ -40,7 +37,7 @@ Never regenerate goldens just to go green. Do not delete .magic/run1 or .magic/r
 
 **Is:** Behavior-preserving **layout** refactor of vendored TabDiff into the same package shape as `midst_toolkit.models.tabsyn`, with goldens/characterization as the oracle.
 
-**Is not:** A research experiment, a silent algorithm change, a golden refresh, or fixing unrelated toolkit failures (tartan, alpha-precision, ClavaDDPM).
+**Is not:** A research experiment, a silent algorithm change, a golden refresh, or fixing unrelated toolkit failures (tartan, ClavaDDPM). The AlphaPrecision `naive_only` dict-iteration fix in `b920ef7` was a separate non-layout follow-up from TD-MUT, not a Gate C move.
 
 **Why:** One responsibility per module (`config` / `dataset` / `preprocessing` / `pipeline` / `utils` / `model/`) so imports, import-linter, and later reuse of tabsyn/`common` are possible without depending on the upstream dump layout.
 
@@ -71,23 +68,26 @@ Mirror for style: `src/midst_toolkit/models/tabsyn/`.
 
 | Task | Gate | Status | Meaning |
 | --- | --- | --- | --- |
-| `TD-A` | Gate A | **verified** (2026-11-30) | Comparison in [gate-a-rerun-2026-11-30.md](gate-a-rerun-2026-11-30.md), taken at `bbbdd96`. Not repeated after `e4423c4` |
+| `TD-A` | Gate A | **verified** (2026-11-30) | Comparison in [gate-a-rerun-2026-11-30.md](gate-a-rerun-2026-11-30.md), taken at `bbbdd96`. Not repeated after later TabDiff-only commits |
 | `TD-B` | Gate B | **verified** (recorded 2026-11-27) | Import boundary fixed; berka + diabetes goldens. Counts below are from that day |
-| `TD-B2` | Unit pins | **verified at `e4423c4`** | 50 passed, 3 xfailed on that commit. Review: ship-with-fixes |
+| `TD-B2` | Unit pins | **verified** (landed in `e4423c4`) | 50 passed, 3 xfailed on that commit. Review: ship-with-fixes. Later B4 added a 4th xfail |
 | `TD-B3` | Magic quality | **verified** (recorded 2026-12-01) | SLURM `448424` COMPLETED. GPU pair matched. Leave `.magic` artifacts in place |
 | `TD-B4` | Unit pin hardening | **verified** (2026-12-01) | 54 passed, 4 xfailed on cursor-agent 448748. Numeric `"?"` TypeError characterized + 4th strict xfail; categorical `"nan"` pass; resume/4000/beta pins |
 | `TD-B5` | Magic harness | **verified** (2026-12-01) | 7 unmarked harness pins collected/passed on cursor-agent 448748; full Magic case still `integration_test`. `.magic/run1`/`run2` intact |
-| `TD-C` | Gate C | **in progress** | Saved-report comparison predicate verified; combined 110 passed, 1 deselected, 4 xfailed. Re-pin green 2026-12-01. `model/` extract not started |
+| `TD-MUT` | Mutation audit | **verified** (2026-12-01) | Audit at `7a27ce3`; follow-up pins + AlphaPrecision naive_only fix in `b920ef7`. Report: `.worklog/logs/2026-12-01-tabdiff-mutation-report.md` |
+| `TD-C` | Gate C | **verified** (2026-12-01) | Predicate + `model/` extract. Post-move 111/1 deselected/4 xfailed + 9/7 deselected on 448748. Uncommitted on `b920ef7` |
 
 ```mermaid
 flowchart LR
   B3[TD-B3 GPU pair done]
   B4[TD-B4 unit pins]
   B5[TD-B5 harness]
+  MUT[TD-MUT audit]
   C[TD-C model move]
   B3 --> C
   B4 --> C
   B5 --> C
+  MUT -.-> C
 ```
 
 ### Evidence already on record for TD-B (do not redo Gate B from scratch)
@@ -100,7 +100,8 @@ Recorded under phase0 notes (since removed from `.tomorrow`; summary kept here):
 | `pytest tests/integration/models/tabdiff -m integration_test` | 6 → **8** passed | goldens × berka/diabetes + checkpoint reload smoke |
 | Import `tabdiff.models` under pytest | Fixed via `path_helper.load_implementation()` | No longer the open failure |
 
-`e4423c4` added more unit tests and `tests/integration/models/tabdiff/test_magic_quality.py`. The old 39/8 counts are historical. After B4/B5, the 2026-12-01 re-pin passed with 54 unit tests, 4 xfails, and 9 integration tests; its integration selector deselected the 7 unmarked B5 harness checks, whose separate verification remains on `TD-B5`. Include `test_magic_quality.py` explicitly in the next non-integration run so those checks execute. With Magic env overrides unset, the integration Magic case stays at 2 epochs and 128 samples.
+Historical: `e4423c4` added more unit tests and `tests/integration/models/tabdiff/test_magic_quality.py`. The old 39/8 counts are historical. After B4/B5, the 2026-12-01 re-pin passed with 54 unit tests, 4 xfails, and 9 integration tests; its integration selector deselected the 7 unmarked B5 harness checks, whose separate verification remains on `TD-B5`. Include `test_magic_quality.py` explicitly in non-integration runs so those checks execute. With Magic env overrides unset, the integration Magic case stays at 2 epochs and 128 samples. Current branch tip is `b920ef7` (mutation-audit follow-ups + AlphaPrecision naive_only fix on top of `7a27ce3`).
+
 
 ### Gate A
 
@@ -150,12 +151,13 @@ Env patches already expected on the working tree (pandas 3 / recent torch): dtyp
 
 ---
 
-## `TD-C` saved-report predicate — verified; model/ extract unstarted
+## `TD-C` — verified (predicate + model/ extract; uncommitted)
 
-`TD-B4` / `TD-B5` verified and short-budget re-pin passed on cursor-agent `448748` (2026-12-01): unit **54 passed / 4 xfailed**; integration **9 passed / 7 deselected**. Leave `.magic/run1` and `.magic/run2` alone. Do not export `TABDIFF_MAGIC_*`.
+`TD-B4` / `TD-B5` verified and short-budget re-pin passed on cursor-agent `448748` (2026-12-01). Leave `.magic/run1` and `.magic/run2` alone. Do not export `TABDIFF_MAGIC_*`.
 
-1. ~~Short-budget unit + integration re-pin~~ (done; see `.worklog/2026-12-01.md` and tracker).
-2. ~~`TD-C` saved-report comparison predicate~~ (verified and recorded). Stop this increment here. The next separate increment is the `model/` extract; it remains unstarted.
+1. ~~Short-budget unit + integration re-pin~~ (done).
+2. ~~`TD-C` saved-report comparison predicate~~ (verified).
+3. ~~`model/` extract~~ (verified on 448748; working tree uncommitted on `b920ef7`).
 
 The predicate is `tests.integration.models.tabdiff.check_magic_comparison`. It validates the saved report's 8000-epoch profile, 10 checkpoint pairs, and saved artifact-hash facts. It does not reload checkpoint weights or recompute artifact hashes. Run through the active cursor-agent allocation (`448748` if still active):
 
@@ -208,9 +210,10 @@ The 2026-11-30 comparison is [gate-a-rerun-2026-11-30.md](gate-a-rerun-2026-11-3
 
 ---
 
-## Next model/ increment — after final predicate verification is recorded
+## Next after Gate C model/ (only when asked)
 
-The Magic pair is **verified** under `TD-B3`; `TD-B4` and `TD-B5` are **verified**; short re-pin **passed** 2026-12-01. The saved-report predicate is now **verified**, with final evidence recorded on `TD-C`. The next separate increment is one `model/` extract, which remains unstarted. The completed re-pin refreshed Gate B counts after `e4423c4` + B4/B5:
+The Magic pair, B4/B5, MUT, predicate, and **`model/` extract** are **verified** on `TD-C` (extract still uncommitted). Prefer these verify commands after any later layout move (explicitly include `test_magic_quality.py`). Historical re-pin after `e4423c4` + B4/B5 used:
+
 
 ```bash
 uv run pytest tests/unit/models/tabdiff -m "not integration_test" -q
@@ -297,11 +300,11 @@ Do **not** stage with TabDiff work unless asked:
 
 ---
 
-## After you finish tomorrow
+## After you finish a session
 
-1. Keep the recorded `TD-C` predicate evidence; update the tracker after the separate model/ increment.
+1. Keep the recorded `TD-C` / `TD-MUT` evidence; commit the verified `model/` extract only when asked.
 2. Append a short entry to `.worklog/YYYY-MM-DD.md`.
-3. Leave the next concrete `next_action` in the tracker for the following session: the separate model/ increment, with the saved-report predicate verified and the extract still unstarted.
+3. Leave the next concrete `next_action` in the tracker: commit model/ only if asked; later layout moves only when explicitly requested.
 
 ---
 
