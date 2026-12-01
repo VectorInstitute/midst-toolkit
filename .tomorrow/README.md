@@ -1,9 +1,9 @@
 # TabDiff refactor — agent handoff (start here)
 
 **Updated:** 2026-12-01
-**Branch:** `bz-tabdiff` @ `56da7b5` on `origin/bz-tabdiff`
+**Branch:** `bz-tabdiff` @ `1dab5b3` on `origin/bz-tabdiff`
 **Upstream pin:** MinkaiXu/TabDiff `@ 5ecdb33`
-**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`, `16024b9`, `2b5f785`, `632d30b`, `0ef3b8d`, `052069b`, `acc366b`, `bf696d5`, `13db5b9`, `56da7b5`
+**Do not amend (pushed):** `2877428` (vendored source), `5db8870` (restored `eval/`), `2d06636`, `bbbdd96`, `e4423c4`, `7a27ce3`, `b920ef7`, `4217249`, `59ba1bb`, `5e1f13f`, `16024b9`, `2b5f785`, `632d30b`, `0ef3b8d`, `052069b`, `acc366b`, `bf696d5`, `13db5b9`, `56da7b5`, `1dab5b3`
 Local tree may still have unrelated dirty files. Reconcile with `git status`. Older notes that say current HEAD is `e4423c4` are stale.
 
 This folder is the **forward plan** for continuing the TabDiff → TabSyn-layout refactor.
@@ -19,7 +19,7 @@ Change-tracking policy: [`.agent/change_tracking.md`](../.agent/change_tracking.
 Copy from [PROMPT.md](PROMPT.md) (canonical paste block). Short form:
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ 56da7b5 (origin).
+Continue TabDiff on branch bz-tabdiff @ 1dab5b3 (origin).
 Read .tomorrow/README.md (entire), then .agent/tasks/tasks.json and .agent/AGENT.md.
 Reconcile tracker with git status before acting.
 
@@ -309,7 +309,7 @@ Do **not** stage with TabDiff work unless asked:
 
 ## After you finish a session
 
-1. Keep the recorded `TD-C` / `TD-C-UTILS` / `TD-C-CONFIG` / `TD-MUT` evidence; tip is `56da7b5` (config extract after utils extract `052069b`).
+1. Keep the recorded `TD-C` / `TD-C-UTILS` / `TD-C-CONFIG` / `TD-MUT` evidence; tip is `1dab5b3` (config extract `56da7b5` after utils extract `052069b`).
 2. Append a short entry to `.worklog/YYYY-MM-DD.md`.
 3. Leave the next concrete `next_action` in the tracker: after `TD-C-CONFIG`, review the dataset/preprocessing boundary before authorizing another move.
 

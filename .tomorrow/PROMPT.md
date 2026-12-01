@@ -3,7 +3,7 @@
 ---
 
 ```text
-Continue TabDiff on branch bz-tabdiff @ 56da7b5 (origin; TD-C model/ + public imports + re-export removal + utils and config extracts verified).
+Continue TabDiff on branch bz-tabdiff @ 1dab5b3 (origin; TD-C model/ + public imports + re-export removal + utils and config extracts verified).
 
 Read in order:
 1. .tomorrow/README.md (entire file — this is the forward plan)
@@ -12,7 +12,7 @@ Read in order:
 4. Skim .worklog/2026-12-01.md for decisions only (not a second status table)
 
 Reconcile the tracker with `git status` and the actual tree before acting. Do not trust stale notes over code.
-Current HEAD is 56da7b5 (includes Gate C model/ extract + public import bind + vendored model re-export removal + utils extract + config extract).
+Current pushed HEAD is 1dab5b3 (includes Gate C model/ extract + public import bind + vendored model re-export removal + utils extract + config extract and handoff tip synchronization).
 
 Current status (as of 2026-12-01 after config extract):
 - TD-A/B/B2/B3/B4/B5/MUT = verified.
@@ -31,7 +31,7 @@ Required work this session (only if asked):
 3. Stop after that plan review; do not move dataset.py unless separately requested.
 
 Hard rules:
-- Do not amend pushed commits 2877428 / 5db8870 / 2d06636 / bbbdd96 / e4423c4 / 7a27ce3 / b920ef7 / 4217249 / 59ba1bb / 5e1f13f / 16024b9 / 2b5f785 / 632d30b / 0ef3b8d / 052069b / acc366b / bf696d5 / 13db5b9 / 56da7b5.
+- Do not amend pushed commits 2877428 / 5db8870 / 2d06636 / bbbdd96 / e4423c4 / 7a27ce3 / b920ef7 / 4217249 / 59ba1bb / 5e1f13f / 16024b9 / 2b5f785 / 632d30b / 0ef3b8d / 052069b / acc366b / bf696d5 / 13db5b9 / 56da7b5 / 1dab5b3.
 - Do not commit or push unless I ask.
 - Stage only TabDiff-related paths; ignore dirty clavaddpm, tartan_federer, rebuttal/ensemble PDFs, scripts.
 - Shell: reuse/create cursor-agent SLURM job; run checks with srun --jobid="$CURSOR_SLURM_JOBID" --overlap -c 4 bash -lc '...'. Never heavy work on the login node.
