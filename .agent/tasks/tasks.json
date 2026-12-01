@@ -330,9 +330,9 @@
           "evidence": "Unit+B5: 112 passed, 1 deselected, 4 xfailed (includes public-vs-shim pin). Log: .worklog/logs/2026-12-01-tabdiff-step2-public-imports-unit.txt. Integration: 16 passed. Log: .worklog/logs/2026-12-01-tabdiff-step2-public-imports-integration.txt. tests/reference/tabdiff_original left on upstream import paths. Vendored re-exports remain as temporary shim."
         }
       ],
-      "checkpoint": "59ba1bb",
+      "checkpoint": "5e1f13f (public imports @ 59ba1bb; model extract @ 4217249)",
       "blocker": null,
-      "next_action": "Public model path bound in production + tests at 59ba1bb. Next when asked: utils.py extract, or remove unused vendored model re-exports. Do not amend 59ba1bb.",
+      "next_action": "Public model path bound at 59ba1bb (tip 5e1f13f). Next when asked: utils.py extract, or remove unused vendored model re-exports. Do not amend 59ba1bb/5e1f13f.",
       "notes": "2026-12-01 model/ extract landed in 4217249: canonical sources under midst_toolkit.models.tabdiff.model/{modules,diffusion,noise_schedule}.py; vendored tabdiff.modules.* / tabdiff.models.* are thin re-exports. Transformer folded into model/modules.py. Behavior-preserving layout only. Post-move suites green on 448748; full integration (16) green on A40 449231. Earlier predicate + re-pin evidence retained. 2026-12-01 follow-up: tabdiff/main.py now imports model symbols from midst_toolkit.models.tabdiff.model; thin tabdiff.* re-exports remain for tests. 2026-12-01 step 2: tests/golden_runner import midst_toolkit.models.tabdiff.model; added test_public_model_imports.py pin vs vendored re-exports."
     },
     {
