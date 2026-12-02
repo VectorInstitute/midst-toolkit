@@ -11,10 +11,20 @@ import pandas as pd
 import pytest
 
 from tests.integration.models.tabdiff import golden_runner
-from tests.integration.utils import is_running_on_ci_environment
 
 
 FIXTURE_KEYS = tuple(golden_runner.FIXTURES)
+
+# Goldens were generated on an AVX-512 node. ATen/MKL forced to AVX2 on the same node gives small
+# deterministic differences, so cross-platform comparisons use calibrated tolerances.
+LOSS_KEYS = ("loss/c_loss", "loss/d_loss", "loss/total_loss")
+LOSS_REL = 1e-3
+LOSS_ABS = 1e-4
+NOISE_REL = 1e-5
+NOISE_ABS = 1e-6
+SAMPLE_RTOL = 1e-3
+SAMPLE_ATOL = 1e-1
+CLASSIFICATION_TASK_TYPES = ("binclass", "multiclass")
 
 
 @pytest.fixture
@@ -48,32 +58,52 @@ def _compare_losses(actual: list[dict], expected_path: Path) -> None:
     assert len(actual_epochs) == len(expected_epochs)
     for got, want in zip(actual_epochs, expected_epochs, strict=True):
         assert got["epoch"] == want["epoch"]
-        for key in ("loss/c_loss", "loss/d_loss", "loss/total_loss", "closs_weight", "dloss_weight", "lr"):
+        for key in ("closs_weight", "dloss_weight", "lr"):
             assert got[key] == pytest.approx(want[key], rel=0, abs=0)
+        # Losses may drift slightly across CPU instruction sets (AVX-512 vs AVX2 in ATen/MKL).
+        # Same-node bitwise determinism is pinned by test_train_and_sample_deterministic_across_runs.
+        for key in LOSS_KEYS:
+            assert got[key] == pytest.approx(want[key], rel=LOSS_REL, abs=LOSS_ABS)
+        # Measured cross-ISA noise drift is ~1e-7, so the original tight tolerance is kept.
         for key, value in want.items():
             if key.startswith("num_noise/") or key.startswith("cat_noise/"):
-                assert got[key] == pytest.approx(value, rel=1e-5, abs=1e-6)
+                assert got[key] == pytest.approx(value, rel=NOISE_REL, abs=NOISE_ABS)
 
 
-def _compare_samples(actual: pd.DataFrame, expected_path: Path) -> None:
+def _semantic_categorical_indices(info: dict) -> set[int]:
+    """Column positions that hold categorical codes, from the fixture's preprocess ``info.json``.
+
+    Categorical codes are stored with numeric dtypes, so dtype cannot identify them. A classification
+    target is categorical; a regression target stays on the numeric-tolerance path.
+    """
+    indices = {int(index) for index in info["cat_col_idx"]}
+    if info.get("task_type") in CLASSIFICATION_TASK_TYPES:
+        indices.update(int(index) for index in info["target_col_idx"])
+    return indices
+
+
+def _compare_samples(actual: pd.DataFrame, expected_path: Path, info_path: Path) -> None:
     expected = pd.read_csv(expected_path)
+    with open(info_path) as file:
+        info = json.load(file)
     assert list(actual.columns) == list(expected.columns)
+    assert list(actual.columns) == list(info["column_names"])
     assert len(actual) == len(expected)
     assert not actual.isna().any().any()
-    if is_running_on_ci_environment():
-        pd.testing.assert_frame_equal(actual, expected, check_dtype=False)
-    else:
-        for column in actual.columns:
-            if pd.api.types.is_numeric_dtype(expected[column]):
-                np.testing.assert_allclose(
-                    actual[column].to_numpy(dtype=float),
-                    expected[column].to_numpy(dtype=float),
-                    rtol=1e-5,
-                    atol=1e-5,
-                    equal_nan=True,
-                )
-            else:
-                assert actual[column].astype(str).tolist() == expected[column].astype(str).tolist()
+    categorical = _semantic_categorical_indices(info)
+    for position, column in enumerate(actual.columns):
+        if position in categorical:
+            # Category codes must match exactly; a one-code change is a different category.
+            np.testing.assert_array_equal(actual[column].to_numpy(), expected[column].to_numpy())
+        else:
+            # Allow small cross-ISA drift after 50 sampling steps and the inverse transform.
+            np.testing.assert_allclose(
+                actual[column].to_numpy(dtype=float),
+                expected[column].to_numpy(dtype=float),
+                rtol=SAMPLE_RTOL,
+                atol=SAMPLE_ATOL,
+                equal_nan=True,
+            )
 
 
 @pytest.mark.integration_test()
@@ -92,7 +122,11 @@ def test_train_and_sample_match_golden(scratch_dir: Path, fixture_key: str) -> N
     processed_dir = golden_runner.run_preprocess(scratch_dir, fixture)
     records, samples = golden_runner.run_train_and_sample(processed_dir, scratch_dir / "train", fixture)
     _compare_losses(records, fixture.golden_dir / "training" / "losses.json")
-    _compare_samples(samples, fixture.golden_dir / "sampling" / "samples.csv")
+    _compare_samples(
+        samples,
+        fixture.golden_dir / "sampling" / "samples.csv",
+        fixture.golden_dir / "preprocess" / "info.json",
+    )
 
 
 @pytest.mark.integration_test()
@@ -107,3 +141,152 @@ def test_train_and_sample_deterministic_across_runs(scratch_dir: Path, fixture_k
     epochs_b = [record for record in records_b if "epoch" in record]
     assert epochs_a == epochs_b
     pd.testing.assert_frame_equal(samples_a, samples_b, check_dtype=False)
+
+
+# Comparator pins: synthetic inputs only (no training, network, or golden files). They check that the
+# comparison helpers above enforce the calibrated policy instead of passing everything.
+
+
+def _write_samples_and_info(
+    tmp_path: Path,
+    expected: pd.DataFrame,
+    *,
+    cat_col_idx: list[int],
+    target_col_idx: list[int],
+    task_type: str = "regression",
+) -> tuple[Path, Path]:
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    samples_path = tmp_path / "samples.csv"
+    info_path = tmp_path / "info.json"
+    expected.to_csv(samples_path, index=False)
+    info = {
+        "task_type": task_type,
+        "column_names": list(expected.columns),
+        "cat_col_idx": cat_col_idx,
+        "target_col_idx": target_col_idx,
+    }
+    info_path.write_text(json.dumps(info))
+    return samples_path, info_path
+
+
+def test_compare_samples_rejects_one_code_change_in_numeric_typed_categorical(tmp_path: Path) -> None:
+    """A category code stored as a number is compared exactly, not with a float tolerance."""
+    expected = pd.DataFrame({"cat": [329, 12], "num": [1000.0, 5.0]})
+    samples_path, info_path = _write_samples_and_info(tmp_path, expected, cat_col_idx=[0], target_col_idx=[1])
+
+    _compare_samples(expected.copy(), samples_path, info_path)
+
+    changed = expected.copy()
+    changed.loc[0, "cat"] = 330
+    # A float tolerance would accept this change, so only the metadata-driven exact path rejects it.
+    np.testing.assert_allclose(changed["cat"].to_numpy(dtype=float), expected["cat"].to_numpy(dtype=float), rtol=1e-2)
+    with pytest.raises(AssertionError):
+        _compare_samples(changed, samples_path, info_path)
+
+
+def test_compare_samples_numeric_tolerance_is_calibrated(tmp_path: Path) -> None:
+    """Cross-ISA-sized numeric drift passes; a 0.5% systematic shift fails."""
+    expected = pd.DataFrame({"cat": [3, 4], "num": [1000.0, 2000.0]})
+    samples_path, info_path = _write_samples_and_info(tmp_path, expected, cat_col_idx=[0], target_col_idx=[1])
+
+    within = expected.copy()
+    within.loc[0, "num"] = 1000.0 + 0.5  # inside atol + rtol * |expected| = 0.1 + 1.0
+    _compare_samples(within, samples_path, info_path)
+
+    beyond = expected.copy()
+    beyond.loc[0, "num"] = 1000.0 + 5.0  # outside rtol=1e-3, inside the rejected rtol=1e-2
+    with pytest.raises(AssertionError):
+        _compare_samples(beyond, samples_path, info_path)
+
+
+def test_compare_samples_classification_target_is_exact(tmp_path: Path) -> None:
+    """A classification target is categorical; a regression target stays numeric."""
+    expected = pd.DataFrame({"cat": [3, 4], "target": [329.0, 12.0]})
+    changed = expected.copy()
+    changed.loc[0, "target"] = 329.2  # inside the numeric tolerance (0.1 + 1e-3 * 329), not an exact match
+
+    samples_path, info_path = _write_samples_and_info(
+        tmp_path, expected, cat_col_idx=[0], target_col_idx=[1], task_type="binclass"
+    )
+    with pytest.raises(AssertionError):
+        _compare_samples(changed, samples_path, info_path)
+
+    samples_path, info_path = _write_samples_and_info(
+        tmp_path, expected, cat_col_idx=[0], target_col_idx=[1], task_type="regression"
+    )
+    _compare_samples(changed, samples_path, info_path)
+
+
+def test_compare_samples_keeps_schema_row_count_and_nan_checks(tmp_path: Path) -> None:
+    expected = pd.DataFrame({"cat": [3, 4], "num": [1.0, 2.0]})
+    samples_path, info_path = _write_samples_and_info(tmp_path, expected, cat_col_idx=[0], target_col_idx=[1])
+
+    with pytest.raises(AssertionError):
+        _compare_samples(expected.rename(columns={"num": "other"}), samples_path, info_path)
+    with pytest.raises(AssertionError):
+        _compare_samples(expected.iloc[:1], samples_path, info_path)
+    with_nan = expected.copy()
+    with_nan.loc[0, "num"] = float("nan")
+    with pytest.raises(AssertionError):
+        _compare_samples(with_nan, samples_path, info_path)
+
+    # NaN on both sides would pass assert_allclose(equal_nan=True); only the explicit no-NaN check rejects it.
+    nan_expected = pd.DataFrame({"cat": [3, 4], "num": [float("nan"), 2.0]})
+    nan_samples_path, nan_info_path = _write_samples_and_info(
+        tmp_path / "nan", nan_expected, cat_col_idx=[0], target_col_idx=[1]
+    )
+    with pytest.raises(AssertionError):
+        _compare_samples(nan_expected.copy(), nan_samples_path, nan_info_path)
+
+
+def _loss_record(**overrides: float) -> dict:
+    record = {
+        "epoch": 1,
+        "lr": 0.001,
+        "closs_weight": 1.0,
+        "dloss_weight": 1.0,
+        "loss/c_loss": 11.0629,
+        "loss/d_loss": 1.2138,
+        "loss/total_loss": 12.2767,
+        "num_noise/k_col_0": 1.0,
+        "cat_noise/k_col_24": 1.0,
+    }
+    record.update(overrides)
+    return record
+
+
+def _write_losses(tmp_path: Path) -> Path:
+    path = tmp_path / "losses.json"
+    path.write_text(json.dumps([_loss_record()]))
+    return path
+
+
+def test_compare_losses_accepts_cross_isa_drift(tmp_path: Path) -> None:
+    path = _write_losses(tmp_path)
+    # Measured Diabetes AVX2 drift: c_loss 11.0629 -> 11.0674 (about 4e-4 relative); noise about 1e-7.
+    drifted = _loss_record(**{"loss/c_loss": 11.0674, "loss/total_loss": 12.2812, "cat_noise/k_col_24": 1.0 + 1.2e-7})
+    _compare_losses([drifted], path)
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"loss/c_loss": 11.0629 * 1.002},  # 2e-3 relative: beyond the loss tolerance
+        {"num_noise/k_col_0": 1.0 + 5e-4},  # passes rel=1e-3 but must fail the tight noise tolerance
+        {"cat_noise/k_col_24": 1.0 + 5e-4},
+        {"lr": 0.001 + 1e-12},
+        {"closs_weight": 0.5},
+        {"dloss_weight": 0.5},
+        {"epoch": 2},
+    ],
+)
+def test_compare_losses_rejects_out_of_policy_drift(tmp_path: Path, override: dict) -> None:
+    path = _write_losses(tmp_path)
+    with pytest.raises(AssertionError):
+        _compare_losses([_loss_record(**override)], path)
+
+
+def test_compare_losses_rejects_missing_epoch_records(tmp_path: Path) -> None:
+    path = _write_losses(tmp_path)
+    with pytest.raises(AssertionError):
+        _compare_losses([], path)
