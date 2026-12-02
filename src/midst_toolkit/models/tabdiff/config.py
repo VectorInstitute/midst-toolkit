@@ -1,9 +1,9 @@
 """TabDiff configuration load/pack helpers."""
 
+import tomllib
 from pathlib import Path
 from typing import Any, Dict, Union, cast
 
-import tomli
 import tomli_w
 
 RawConfig = Dict[str, Any]
@@ -36,7 +36,7 @@ def pack_config(config: RawConfig) -> RawConfig:
 
 def load_config(path: Union[Path, str]) -> Any:
     with open(path, 'rb') as f:
-        return unpack_config(tomli.load(f))
+        return unpack_config(tomllib.load(f))
 
 
 def dump_config(config: Any, path: Union[Path, str]) -> None:

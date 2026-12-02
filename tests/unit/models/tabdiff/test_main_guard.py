@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import types
 from pathlib import Path
 
@@ -10,17 +11,6 @@ import pytest
 
 def test_main_rejects_dcr_dataname(tabdiff_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A dataname containing 'dcr' raises before training starts."""
-    import sys
-
-    inserted_wandb = False
-    try:
-        import wandb  # noqa: F401
-    except ImportError:
-        wandb_stub = types.ModuleType("wandb")
-        wandb_stub.init = lambda *args, **kwargs: None  # type: ignore[attr-defined]
-        sys.modules["wandb"] = wandb_stub
-        inserted_wandb = True
-
     # main() rejects dcr before it uses TabMetrics. Stub that import so the guard
     # can run without the optional eval stack (prdc, sdmetrics), then drop the stub
     # so later tests still import the real module.
@@ -30,12 +20,15 @@ def test_main_rejects_dcr_dataname(tabdiff_dir: Path, tmp_path: Path, monkeypatc
         metrics_stub.TabMetrics = object  # type: ignore[attr-defined]
         sys.modules["tabdiff.metrics"] = metrics_stub
 
+    # Drop a cached tabdiff.main so the import below does not require wandb.
+    for key in list(sys.modules):
+        if key == "tabdiff.main" or key.startswith("tabdiff.main."):
+            del sys.modules[key]
+
     from tabdiff.main import main
 
     if inserted_metrics:
         sys.modules.pop("tabdiff.metrics", None)
-    if inserted_wandb:
-        sys.modules.pop("wandb", None)
 
     info_dir = tmp_path / "data" / "adult_dcr"
     info_dir.mkdir(parents=True)

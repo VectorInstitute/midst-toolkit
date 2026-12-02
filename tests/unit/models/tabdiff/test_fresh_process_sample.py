@@ -73,13 +73,8 @@ def test_fresh_process_loads_bundle_and_samples(tabdiff_dir: Path, tmp_path: Pat
         import numpy as np
         import torch
         sys.path.insert(0, {str(tabdiff_dir)!r})
-        try:
-            import icecream  # noqa: F401
-        except ImportError:
-            import types
-            stub = types.ModuleType("icecream")
-            stub.install = lambda: None
-            sys.modules["icecream"] = stub
+        assert "icecream" not in sys.modules
+        import src  # noqa: F401  — production package init must not need icecream
         from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
         categories = np.array([3, 4], dtype=np.int64)
         d_numerical = 2

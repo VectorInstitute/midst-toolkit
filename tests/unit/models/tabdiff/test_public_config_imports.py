@@ -43,6 +43,25 @@ def test_public_load_config_loads_shipped_toml() -> None:
         assert section in raw
 
 
+def test_config_module_uses_stdlib_tomllib_not_tomli() -> None:
+    """Import inspection: config.py must not depend on third-party tomli."""
+    import ast
+
+    import midst_toolkit.models.tabdiff.config as config
+
+    source = Path(config.__file__).read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    imported: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name.split(".")[0] for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.add(node.module.split(".")[0])
+    assert "tomllib" in imported
+    assert "tomli" not in imported
+    assert "tomli_w" in imported
+
+
 def test_public_and_legacy_loaders_identical_dicts(tabdiff_dir: Path) -> None:
     from midst_toolkit.models.tabdiff.config import load_config
     import src

@@ -8,7 +8,6 @@ import warnings
 
 import numpy as np
 import torch
-import wandb
 from tabdiff.metrics import TabMetrics
 from tabdiff.trainer import Trainer
 
@@ -19,6 +18,35 @@ from utils_train import TabDiffDataset
 
 
 warnings.filterwarnings("ignore")
+
+
+class _NoOpWandbLogger:
+    """Trainer-compatible logger used when WandB tracking is disabled."""
+
+    def define_metric(self, *args, **kwargs):
+        return None
+
+    def log(self, *args, **kwargs):
+        return None
+
+
+def _build_run_logger(*, project_name, exp_name, raw_config, debug, no_wandb):
+    """Return a Trainer logger; import WandB only for online tracking."""
+    if debug or no_wandb:
+        return _NoOpWandbLogger()
+    try:
+        import wandb
+    except ImportError as exc:
+        raise ImportError(
+            "WandB is not installed. Install the wandb package for online "
+            "experiment tracking, or pass --no_wandb to disable it."
+        ) from exc
+    return wandb.init(
+        project=project_name,
+        name=exp_name,
+        config=raw_config,
+        mode="online",
+    )
 
 
 def main(args):
@@ -263,14 +291,15 @@ def main(args):
     printed_configs = json.dumps(raw_config, default=lambda x: int(x) if isinstance(x, np.int64) else x, indent=4)
     print(f"The config of the current run is : \n {printed_configs}")
 
-    ## Enable Wandb
+    ## Enable Wandb (optional; --no_wandb / --debug never import wandb)
     project_name = f"tabdiff_{dataname}"
     raw_config["project_name"] = project_name
-    logger = wandb.init(
-        project=raw_config["project_name"],
-        name=exp_name,
-        config=raw_config,
-        mode="disabled" if args.debug or args.no_wandb else "online",
+    logger = _build_run_logger(
+        project_name=project_name,
+        exp_name=exp_name,
+        raw_config=raw_config,
+        debug=getattr(args, "debug", False),
+        no_wandb=getattr(args, "no_wandb", False),
     )
 
     ## Load Trainer
