@@ -314,7 +314,7 @@ class Trainer:
                 print_with_bar(
                     f"Routine Generation Evaluation every {self.check_val_every}, currently at epoch #{epoch + 1}, wiht total_loss={total_loss}."
                 )
-                out_metrics, _, _ = self.evaluate_generation(save_metric_details=True, plot_density=True)
+                out_metrics, _, _ = self.evaluate_generation(save_metric_details=True)
                 log_dict.update(out_metrics)
                 print(f"Eval Resutls of the Non-EMA model:\n {out_metrics}")
 
@@ -322,7 +322,7 @@ class Trainer:
                 torch.save(
                     self.ema_model.state_dict(), os.path.join(self.model_save_path, f"ema_model_{epoch + 1}.pt")
                 )
-                ema_out_metrics, _, _ = self.evaluate_generation(ema=True, save_metric_details=True, plot_density=True)
+                ema_out_metrics, _, _ = self.evaluate_generation(ema=True, save_metric_details=True)
                 log_dict.update(
                     {
                         "ema": ema_out_metrics,
@@ -437,12 +437,12 @@ class Trainer:
         print_with_bar(f"The AVG over {num_runs} runs are: \n{avg_std}")
 
     def test(self):
-        out_metrics, _, _ = self.evaluate_generation(save_metric_details=True, plot_density=True)
+        out_metrics, _, _ = self.evaluate_generation(save_metric_details=True)
         print_with_bar(f"Results of the test are: \n{out_metrics}")
         self.logger.log(out_metrics)
         print(out_metrics)
 
-    def evaluate_generation(self, save_metric_details=False, plot_density=False, ema=False):
+    def evaluate_generation(self, save_metric_details=False, ema=False):
         self.diffusion.eval()
 
         # Sample a synthetic table
@@ -483,12 +483,6 @@ class Trainer:
                         f"Extra file generated during evaluations has type {type(extra)}, and code to save this type of file is not implemented"
                     )
 
-        # Plot density figures
-        if plot_density:
-            img = self.metrics.plot_density(syn_df_loaded)
-            path = os.path.join(save_path, "density_plots.png")
-            img.save(path)
-            print(f"The density plots are saved at {path}")
         return out_metrics, extras, syn_df
 
     def sample_synthetic(self, num_samples, keep_nan_samples=True, ema=False):
