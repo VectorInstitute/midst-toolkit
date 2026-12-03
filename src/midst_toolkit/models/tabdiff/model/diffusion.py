@@ -1,3 +1,7 @@
+"""
+“Our implementation of the continuous-time masked diffusion is inspired by https://arxiv.org/abs/2406.07524's implementation at [https://github.com/kuleshov-group/mdlm], with modifications to support data distributions that include categorical dimensions of different sizes.”
+"""
+
 import torch.nn.functional as F
 import torch
 import math
@@ -5,10 +9,6 @@ import numpy as np
 from .noise_schedule import *
 from tqdm import tqdm
 from itertools import chain
-
-"""
-“Our implementation of the continuous-time masked diffusion is inspired by https://arxiv.org/abs/2406.07524's implementation at [https://github.com/kuleshov-group/mdlm], with modifications to support data distributions that include categorical dimensions of different sizes.”
-"""
 
 S_churn= 1
 S_min=0

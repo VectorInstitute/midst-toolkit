@@ -31,9 +31,15 @@ attack_config:
   target_shadow_model_subdir: "."
   samples_per_train_model: 3000
   samples_per_val_model: 10
-  num_noise_per_time_step: 30
-  timesteps: [5, 10, 15]
+  num_noise_per_time_step: 300
+  timesteps: [5, 10, 20, 30, 40, 50, 100]
   additional_timesteps: [0]
+  # Optional subset of transformed Gaussian feature dimensions to score.
+  # null preserves the original all-column attack.
+  feature_indices: null
+  # Preferred ablation interface: semantic columns are resolved against the
+  # checkpoint's true transformed feature order. Example: [amount, balance].
+  feature_columns: null
   predictions_file_name: challenge_label_predictions
   results_path: ${base_experiment_dir}/tartan_federer_attack_results
   test_indices: [3]

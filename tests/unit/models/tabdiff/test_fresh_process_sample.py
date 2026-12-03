@@ -13,7 +13,7 @@ import torch
 
 def test_fresh_process_loads_bundle_and_samples(tabdiff_dir: Path, tmp_path: Path) -> None:
     """Sampling after load must work in a new interpreter (not just in-memory)."""
-    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
+    from midst_toolkit.models.tabdiff.model import Model, UnifiedCtimeDiffusion, UniModMLP
 
     device = torch.device("cpu")
     categories = np.array([3, 4], dtype=np.int64)

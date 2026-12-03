@@ -463,9 +463,7 @@ def test_process_data_numeric_question_mark_desired_stores_nan(process_dataset, 
     assert np.isfinite(x_num[0, 0]) and np.isfinite(x_num[2, 0])
 
 
-def test_process_data_categorical_question_mark_becomes_literal_nan(
-    process_dataset, tmp_path: Path
-) -> None:
+def test_process_data_categorical_question_mark_becomes_literal_nan(process_dataset, tmp_path: Path) -> None:
     """Categorical '?' on a string/object column becomes the literal string 'nan'; row kept."""
     import os
 

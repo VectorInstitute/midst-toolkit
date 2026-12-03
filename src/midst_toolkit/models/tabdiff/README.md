@@ -22,11 +22,11 @@ This repository provides the official implementation of TabDiff: a Mixed-type Di
 
 ## Introduction
 
-TabDiff is a unified diffusion framework designed to model all muti-modal distributions of tabular data in a single model. Its key innovations include:  
+TabDiff is a unified diffusion framework designed to model all muti-modal distributions of tabular data in a single model. Its key innovations include:
 
 1) Framing the joint diffusion process in continuous time,
 2) A feature-wised learnable diffusion process that offsets the heterogeneity across different feature distributions,
-3) Classifier-free guidance conditional generation for missing column value imputation. 
+3) Classifier-free guidance conditional generation for missing column value imputation.
 
 The high-level schema is available in the [upstream TabDiff repository](https://github.com/MinkaiXu/TabDiff/tree/5ecdb33). For more details, please refer to [our paper](https://arxiv.org/abs/2410.20626).
 
@@ -71,7 +71,7 @@ cd data
 mkdir <NAME_OF_YOUR_DATASET>
 ```
 
-Compile your raw tabular data in .csv format. **The first row should be the header** indicating the name of each column, and the remaining rows are records. After finishing these steps, place you data's csv file in the directory you just created and name it as <NAME_OF_YOUR_DATASET>.csv. 
+Compile your raw tabular data in .csv format. **The first row should be the header** indicating the name of each column, and the remaining rows are records. After finishing these steps, place you data's csv file in the directory you just created and name it as <NAME_OF_YOUR_DATASET>.csv.
 
 Then, create <NAME_OF_YOUR_DATASET>.json in [./data/Info](./data/Info). Write this file with the metadata of your dataset, covering the following information:
 ```
@@ -91,7 +91,7 @@ Then, create <NAME_OF_YOUR_DATASET>.json in [./data/Info](./data/Info). Write th
 
 ### Important Notes When Creating the Info File
 - The MLE evaluation and the imputation task (see later sections for details) assume that one column of your data is the regression or classification target. To enable these tasks, you will need to specify `target_col_idx`. If you don't need to evalute MLE, you can comment out the following line: https://github.com/MinkaiXu/TabDiff/blob/0c4fc3bbfa19046d36c5dce64628df52d5c73d15/tabdiff/main.py#L152
-- The fields `target_col_idx`, `num_col_idx` and `cat_col_idx` must be multually exclusive—no column should appear in more than one of these lists. 
+- The fields `target_col_idx`, `num_col_idx` and `cat_col_idx` must be multually exclusive—no column should appear in more than one of these lists.
 - Set the task_type to "regression" if the target column is numerical, or "binclass" if it is categorical.
 
 Finally, run the following command to process your dataset:

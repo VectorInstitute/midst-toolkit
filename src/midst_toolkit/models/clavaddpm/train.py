@@ -242,6 +242,10 @@ def train_model(
         data_split_percentages=diffusion_config.data_split_ratios,
         table_metadata=table_metadata,
         noise_scale=0,
+        label_encoders_path=diffusion_config.label_encoders_path,
+        categorical_values_are_encoded=diffusion_config.categorical_values_are_encoded,
+        label_encoder_column_mapping=diffusion_config.label_encoder_column_mapping,
+        data_split_random_state=diffusion_config.data_split_random_state,
     )
 
     category_sizes = np.array(dataset.get_category_sizes(DataSplit.TRAIN))

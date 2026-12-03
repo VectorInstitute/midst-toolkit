@@ -9,7 +9,7 @@ import torch
 
 
 def _tiny_diffusion(device: torch.device):
-    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
+    from midst_toolkit.models.tabdiff.model import Model, UnifiedCtimeDiffusion, UniModMLP
 
     categories = np.array([3, 4], dtype=np.int64)
     d_numerical = 2
@@ -298,9 +298,7 @@ def test_sample_all_keeps_valid_rows_from_mixed_nan_batch(tabdiff_dir: Path) -> 
     )
 
 
-def test_best_checkpoints_not_written_when_loop_ends_at_epoch_4000(
-    tabdiff_dir: Path, tmp_path: Path
-) -> None:
+def test_best_checkpoints_not_written_when_loop_ends_at_epoch_4000(tabdiff_dir: Path, tmp_path: Path) -> None:
     """curr_epoch == 4000 is not past the gate; neither best_model_* nor best_ema_model_* write."""
     device = torch.device("cpu")
     torch.manual_seed(0)

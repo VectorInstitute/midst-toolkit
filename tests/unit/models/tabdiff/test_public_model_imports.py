@@ -12,8 +12,8 @@ def test_public_model_symbols_live_in_public_package(tabdiff_dir: Path) -> None:
     from midst_toolkit.models.tabdiff.model import (
         Model,
         PowerMeanNoise,
-        UniModMLP,
         UnifiedCtimeDiffusion,
+        UniModMLP,
     )
 
     for cls in (Model, UniModMLP, UnifiedCtimeDiffusion, PowerMeanNoise):

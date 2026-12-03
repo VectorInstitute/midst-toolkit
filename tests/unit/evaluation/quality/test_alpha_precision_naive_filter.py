@@ -31,9 +31,7 @@ def test_naive_only_filters_after_iteration_without_mutating_during_loop() -> No
             "midst_toolkit.evaluation.quality.alpha_precision.GenericDataLoader",
             side_effect=lambda frame: frame,
         ),
-        patch(
-            "midst_toolkit.evaluation.quality.alpha_precision.SynthcityAlphaPrecision"
-        ) as synthcity_cls,
+        patch("midst_toolkit.evaluation.quality.alpha_precision.SynthcityAlphaPrecision") as synthcity_cls,
     ):
         synthcity_cls.return_value.evaluate.return_value = dict(mixed_results)
         scores = AlphaPrecision(naive_only=True).compute(real, syn)
@@ -60,9 +58,7 @@ def test_naive_only_false_keeps_all_reported_keys() -> None:
             "midst_toolkit.evaluation.quality.alpha_precision.GenericDataLoader",
             side_effect=lambda frame: frame,
         ),
-        patch(
-            "midst_toolkit.evaluation.quality.alpha_precision.SynthcityAlphaPrecision"
-        ) as synthcity_cls,
+        patch("midst_toolkit.evaluation.quality.alpha_precision.SynthcityAlphaPrecision") as synthcity_cls,
     ):
         synthcity_cls.return_value.evaluate.return_value = dict(mixed_results)
         scores = AlphaPrecision(naive_only=False).compute(frame, frame)

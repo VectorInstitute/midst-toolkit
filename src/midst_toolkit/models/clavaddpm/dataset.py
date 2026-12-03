@@ -32,6 +32,8 @@ class ClavaDDPMDataset(Dataset):
         label_encoders_path: str | None = None,
         # TODO: Find places in code that have this kind of hardcoded random default and remove (with TESTING)
         data_split_random_state: int = 42,
+        categorical_values_are_encoded: bool = False,
+        label_encoder_column_mapping: dict[str, str] | None = None,
     ) -> tuple[ClavaDDPMDataset, dict[int, LabelEncoder], list[str]]:
         """
         Generate a dataset from a pandas DataFrame.
@@ -66,6 +68,8 @@ class ClavaDDPMDataset(Dataset):
                 will be loaded from the pkl file, otherwise they will be fitted on the current data.
             data_split_random_state: The random state to use for the data split. Will be passed down to the
                 ``train_test_split`` function from sklearn. Optional, default is 42.
+            categorical_values_are_encoded: Preserve and validate existing categorical codes using loaded encoders.
+            label_encoder_column_mapping: Optional dataframe-column to saved-encoder-key mapping.
 
         Returns:
             A tuple with:
@@ -137,6 +141,8 @@ class ClavaDDPMDataset(Dataset):
             noise_scale,
             categorical_column_names=categorical_column_names,
             label_encoders_path=label_encoders_path,
+            categorical_values_are_encoded=categorical_values_are_encoded,
+            label_encoder_column_mapping=label_encoder_column_mapping,
         )
 
         dataset = ClavaDDPMDataset(

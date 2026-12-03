@@ -498,7 +498,7 @@ def _train(
     )
     logger.trainer = trainer
     _record_ema_losses(trainer)
-    trainer.evaluate_generation = lambda **kwargs: ({}, {}, None)  # type: ignore[method-assign]
+    trainer.evaluate_generation = lambda **kwargs: ({}, {}, None)
     print(
         f"train_start profile={plan.label} device={device} epochs={plan.epochs} "
         f"checkpoint_every={plan.checkpoint_every} batch_size={batch_size}",

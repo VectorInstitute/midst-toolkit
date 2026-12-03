@@ -45,6 +45,7 @@ def mixed_loss(
     parallel_batch: int,
     additional_timestep: int,
     timestep: int,
+    feature_indices: list[int] | None = None,
 ) -> Tensor:
     """
     Compute the loss function for the Tartan Federer classifier.
@@ -57,6 +58,7 @@ def mixed_loss(
         parallel_batch: Number of parallel batches for processing.
         additional_timestep: Additional value to be passed to the loss function.
         timestep: Value of the time step `t` to be used in the loss computation.
+        feature_indices: Optional transformed Gaussian feature dimensions over which to average the squared error.
 
     Returns:
         Compute the loss values to help train or predict with the Tartan Federer Classifier.
@@ -89,10 +91,57 @@ def mixed_loss(
 
     # predict noises with t timesteps
     predicted_noise = diffusion_model._denoise_fn(numerical_features_t, current_timestep, **outputs)
-    current_loss = diffusion_model._gaussian_loss(
-        predicted_noise, batch_noise, batch_noise, current_timestep, batch_noise
-    )
+    if feature_indices is None:
+        current_loss = diffusion_model._gaussian_loss(
+            predicted_noise, batch_noise, batch_noise, current_timestep, batch_noise
+        )
+    else:
+        if not feature_indices:
+            raise ValueError("feature_indices must contain at least one feature index")
+        if min(feature_indices) < 0 or max(feature_indices) >= predicted_noise.shape[1]:
+            raise ValueError(
+                f"feature_indices {feature_indices} are invalid for {predicted_noise.shape[1]} numerical features"
+            )
+        selected_prediction = predicted_noise[:, feature_indices]
+        selected_noise = batch_noise[:, feature_indices]
+        current_loss = ((selected_noise - selected_prediction) ** 2).mean(dim=1)
     return current_loss.reshape(-1, parallel_batch)
+
+
+def resolve_feature_indices(
+    model_data_dir: Path,
+    model_type: str,
+    first_model_number: int,
+    target_model_subdir: Path,
+    feature_columns: list[str] | None,
+    feature_indices: list[int] | None,
+) -> list[int] | None:
+    """Resolve semantic column names to transformed Gaussian tensor dimensions."""
+    if feature_columns is None:
+        return feature_indices
+    if feature_indices is not None:
+        raise ValueError("Specify feature_columns or feature_indices, not both")
+    if not feature_columns:
+        raise ValueError("feature_columns must contain at least one column name")
+    if len(feature_columns) != len(set(feature_columns)):
+        raise ValueError(f"feature_columns contains duplicates: {feature_columns}")
+
+    checkpoint = model_data_dir / f"{model_type}_{first_model_number}" / target_model_subdir / "None_trans_ckpt.pkl"
+    with checkpoint.open("rb") as handle:
+        model = CustomUnpickler(handle).load()
+    categorical_columns, numerical_columns = get_categorical_and_numerical_column_names(
+        model.table_metadata,
+        model.model_parameters.is_target_conditioned,
+    )
+    transformed_order = numerical_columns + categorical_columns
+    unknown_columns = [column for column in feature_columns if column not in transformed_order]
+    if unknown_columns:
+        raise ValueError(
+            f"Unknown feature columns {unknown_columns}; available columns in transformed order are {transformed_order}"
+        )
+    resolved = [transformed_order.index(column) for column in feature_columns]
+    log(INFO, f"Selected feature columns {feature_columns} -> transformed indices {resolved}")
+    return resolved
 
 
 # TODO: Unify this with the Dataset.from_df function.
@@ -267,6 +316,7 @@ def get_score(
     parallel_batch: int,
     additional_timestep: int,
     timestep: int,
+    feature_indices: list[int] | None = None,
 ) -> torch.Tensor:
     """
     Computes the score for a given dataset using a diffusion model.
@@ -282,6 +332,7 @@ def get_score(
         parallel_batch: Number of parallel batches for processing.
         additional_timestep: Additional value to be passed to the loss function.
         timestep: Value of the time step `t` to be used in the loss computation.
+        feature_indices: Optional transformed Gaussian feature dimensions to score.
 
     Returns:
         A tensor containing the computed loss values.
@@ -335,6 +386,7 @@ def get_score(
                 parallel_batch=parallel_batch,
                 additional_timestep=additional_timestep,
                 timestep=timestep,
+                feature_indices=feature_indices,
             )
 
     # TODO: Should we be summing this loss or something? We're only going to get the last loss in the iteration.
@@ -427,6 +479,7 @@ def train_tartan_federer_attack_classifier(  # noqa: PLR0915, PLR0912
     results_path: Path,
     target_model_subdir: Path,
     meta_dir: Path,
+    feature_indices: list[int] | None = None,
 ) -> tuple[list[list[float]], nn.Module]:
     """
     Train a Tartan Federer MIA classifier using the provided information.
@@ -454,6 +507,7 @@ def train_tartan_federer_attack_classifier(  # noqa: PLR0915, PLR0912
         target_model_subdir: Sub-directory within each model directory containing the trained diffusion model
                              checkpoint.
         meta_dir: Directory containing metadata about the datasets, including a file named `dataset_meta.json`.
+        feature_indices: Optional transformed Gaussian feature dimensions to score.
 
     Returns:
         A tuple containing the noise samples used in the loss computation and the trained classifier model.
@@ -500,6 +554,10 @@ def train_tartan_federer_attack_classifier(  # noqa: PLR0915, PLR0912
 
     regression_model = MLP(input_dim=input_dimension, hidden_dim=classifier_hidden_dim).to(DEVICE)
 
+    feature_key = "all" if feature_indices is None else "features_" + "_".join(map(str, feature_indices))
+    training_dataset_name = f"data_for_training_MIA_{feature_key}.csv"
+    validation_dataset_name = f"data_for_validating_MIA_{feature_key}.csv"
+
     train_count = 0
     val_count = 0
 
@@ -515,7 +573,7 @@ def train_tartan_federer_attack_classifier(  # noqa: PLR0915, PLR0912
                 population_df_for_training,
                 columns_for_deduplication,
                 samples_per_train_model,
-                "data_for_training_MIA.csv",
+                training_dataset_name,
             )
 
         elif val_indices is not None and model_number in val_indices:
@@ -524,7 +582,7 @@ def train_tartan_federer_attack_classifier(  # noqa: PLR0915, PLR0912
                 population_df_for_validation,
                 columns_for_deduplication,
                 samples_per_val_model,
-                "data_for_validating_MIA.csv",
+                validation_dataset_name,
             )
 
         timestep_count = 0
@@ -539,11 +597,12 @@ def train_tartan_federer_attack_classifier(  # noqa: PLR0915, PLR0912
                         input_noise,
                         model_type,
                         meta_dir=meta_dir,
-                        challenge_name="data_for_training_MIA.csv",
+                        challenge_name=training_dataset_name,
                         batch_size=batch_size,
                         parallel_batch=num_noise_per_time_step,
                         additional_timestep=additional_timestep,
                         timestep=timestep,
+                        feature_indices=feature_indices,
                     )
 
                     x_train[
@@ -570,11 +629,12 @@ def train_tartan_federer_attack_classifier(  # noqa: PLR0915, PLR0912
                         input_noise,
                         model_type,
                         meta_dir=meta_dir,
-                        challenge_name="data_for_validating_MIA.csv",
+                        challenge_name=validation_dataset_name,
                         batch_size=batch_size,
                         parallel_batch=num_noise_per_time_step,
                         additional_timestep=additional_timestep,
                         timestep=timestep,
+                        feature_indices=feature_indices,
                     )
                     assert x_val is not None and y_val is not None
                     x_val[
@@ -626,6 +686,8 @@ def tartan_federer_attack(
     target_model_subdir: Path,
     results_path: Path,
     save_results: bool = True,
+    feature_indices: list[int] | None = None,
+    feature_columns: list[str] | None = None,
 ) -> tuple[Any, Any, Any]:
     """
     Executes the Tartan Federer Membership Inference Attack (MIA) on a set of diffusion models.
@@ -658,6 +720,8 @@ def tartan_federer_attack(
                              checkpoint.
         results_path: Directory where the training log, attack results, and the binary classifier will be saved.
         save_results: Boolean flag indicating whether to save the results to a text file. Defaults to True.
+        feature_indices: Optional transformed Gaussian feature dimensions to score.
+        feature_columns: Optional semantic feature names to score. Preferred over raw feature indices.
 
     Returns:
         A tuple containing the MIA performance metrics for the training, validation, and test datasets.
@@ -665,6 +729,15 @@ def tartan_federer_attack(
     log(INFO, "Starting Tartan Federer Attack.")
 
     os.makedirs(results_path, exist_ok=True)
+
+    feature_indices = resolve_feature_indices(
+        model_data_dir=model_data_dir,
+        model_type=model_type,
+        first_model_number=train_indices[0],
+        target_model_subdir=target_model_subdir,
+        feature_columns=feature_columns,
+        feature_indices=feature_indices,
+    )
 
     input_noise, regression_model = train_tartan_federer_attack_classifier(
         train_indices=train_indices,
@@ -684,6 +757,7 @@ def tartan_federer_attack(
         results_path=results_path,
         meta_dir=meta_dir,
         classifier_learning_rate=classifier_learning_rate,
+        feature_indices=feature_indices,
     )
 
     predictions_file_name = f"{predictions_file_name}.csv"
@@ -713,6 +787,7 @@ def tartan_federer_attack(
                     parallel_batch=num_noise_per_time_step,
                     additional_timestep=additional_timestep,
                     timestep=timestep,
+                    feature_indices=feature_indices,
                 )
                 batches_of_predictions.append(batch_predictions)
         all_predictions = torch.cat(batches_of_predictions, dim=-1)

@@ -9,8 +9,9 @@ import torch
 
 
 def _tiny_trainer(tabdiff_dir: Path, tmp_path: Path):
-    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
     from tabdiff.trainer import Trainer
+
+    from midst_toolkit.models.tabdiff.model import Model, UnifiedCtimeDiffusion, UniModMLP
 
     categories = np.array([3, 4], dtype=np.int64)
     d_numerical = 2

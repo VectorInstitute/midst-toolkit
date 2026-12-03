@@ -9,9 +9,10 @@ from pathlib import Path
 
 
 def test_public_utils_symbols_and_compatibility_aliases(tabdiff_dir: Path) -> None:
-    from midst_toolkit.models.tabdiff import utils as public_utils
-    from tabdiff import trainer
     import utils_train
+    from tabdiff import trainer
+
+    from midst_toolkit.models.tabdiff import utils as public_utils
 
     assert public_utils.split_num_cat_target.__module__ == "midst_toolkit.models.tabdiff.utils"
     assert public_utils.recover_data.__module__ == "midst_toolkit.models.tabdiff.utils"
