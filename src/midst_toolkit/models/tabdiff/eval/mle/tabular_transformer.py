@@ -22,7 +22,7 @@ class Transformer:
                     "size": len(mapper),
                     "i2s": mapper
                 })
-            else: 
+            else:
                 meta.append({
                     "name": index,
                     "type": CONTINUOUS,
@@ -83,13 +83,13 @@ class GeneralTransformer(Transformer):
         if self.meta[1]['type'] == CONTINUOUS:
             data_t = np.zeros([len(data), len(self.meta)])
         else:
-            dtype = np.dtype('U50') 
+            dtype = np.dtype('U50')
             data_t = np.empty([len(data), len(self.meta)], dtype=dtype)
 
 
         data = data.copy()
         for id_, info in enumerate(self.meta):
-            
+
             if info['type'] == CONTINUOUS:
                 current = data[:, 0]
                 data = data[:, 1:]

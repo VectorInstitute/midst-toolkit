@@ -18,11 +18,11 @@ class Noise(abc.ABC, nn.Module):
     Total noise ie \int_0^t g(t) dt + g(0)
     """
     pass
-  
+
 
 class LogLinearNoise(Noise):
   """Log Linear noise schedule.
-    
+
   """
   def __init__(self, eps_max=1e-3, eps_min=1e-5, **kwargs):
     super().__init__()
@@ -30,7 +30,7 @@ class LogLinearNoise(Noise):
     self.eps_min = eps_min
     self.sigma_max = self.total_noise(torch.tensor(1.0))
     self.sigma_min = self.total_noise(torch.tensor(0.0))
-    
+
   def k(self):
     return torch.tensor(1)
 
@@ -43,10 +43,10 @@ class LogLinearNoise(Noise):
     sigma_max=-log(eps_max), when t=1
     """
     return -torch.log1p(-((1 - self.eps_max - self.eps_min) * t + self.eps_min))
-  
+
 class PowerMeanNoise(Noise):
   """The noise schedule using the power mean interpolation function.
-  
+
   This is the schedule used in EDM
   """
   def __init__(self, sigma_min=0.002, sigma_max=80, rho=7, **kwargs):
@@ -54,7 +54,7 @@ class PowerMeanNoise(Noise):
     self.sigma_min = sigma_min
     self.sigma_max = sigma_max
     self.raw_rho = rho
-    
+
   def rho(self):
     # Return the softplus-transformed rho for all num_numerical values
     return torch.tensor(self.raw_rho)
@@ -63,7 +63,7 @@ class PowerMeanNoise(Noise):
     sigma = (self.sigma_min ** (1/self.rho()) + t * (
                 self.sigma_max ** (1/self.rho()) - self.sigma_min ** (1/self.rho()))).pow(self.rho())
     return sigma
-  
+
   def inverse_to_t(self, sigma):
     t = (sigma.pow(1/self.rho()) - self.sigma_min ** (1/self.rho())) / (self.sigma_max ** (1/self.rho()) - self.sigma_min ** (1/self.rho()))
     return t
@@ -151,7 +151,7 @@ class LogLinearNoise_PerColumn(nn.Module):
 
   def total_noise(self, t, noise_fn=None):
     k = self.k()  # Shape: [num_categories]
-    
+
     total_noise = -torch.log1p(-((1 - self.eps_max - self.eps_min) * t.pow(k) + self.eps_min))
 
     return total_noise

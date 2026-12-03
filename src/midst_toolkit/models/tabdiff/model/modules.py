@@ -44,7 +44,7 @@ class Tokenizer(nn.Module):
             + ([] if x_num is None else [x_num]),
             dim=1,
         )
-    
+
         x = self.weight[None] * x_num[:, :, None]
 
         if x_cat is not None:
@@ -99,7 +99,7 @@ class MultiheadAttention(nn.Module):
         )
 
     def forward(self, x_q, x_kv, key_compression = None, value_compression = None):
-  
+
         q, k, v = self.W_q(x_q), self.W_k(x_kv), self.W_v(x_kv)
         for tensor in [q, k, v]:
             assert tensor.shape[-1] % self.n_heads == 0
@@ -122,7 +122,7 @@ class MultiheadAttention(nn.Module):
         b = math.sqrt(d_head_key)
         attention = F.softmax(a/b , dim=-1)
 
-        
+
         if self.dropout is not None:
             attention = self.dropout(attention)
         x = attention @ self._reshape(v)
@@ -135,7 +135,7 @@ class MultiheadAttention(nn.Module):
             x = self.W_out(x)
 
         return x
-        
+
 class Transformer(nn.Module):
 
     def __init__(
@@ -150,7 +150,7 @@ class Transformer(nn.Module):
         residual_dropout = 0.0,
         activation = 'relu',
         prenormalization = True,
-        initialization = 'kaiming',      
+        initialization = 'kaiming',
     ):
         super().__init__()
 
@@ -174,7 +174,7 @@ class Transformer(nn.Module):
             )
             if not prenormalization or layer_idx:
                 layer['norm0'] = make_normalization()
-   
+
             self.layers.append(layer)
 
         self.activation = nn.ReLU()
@@ -234,8 +234,8 @@ class Reconstructor(nn.Module):
         self.d_numerical = d_numerical
         self.categories = categories
         self.d_token = d_token
-        
-        self.weight = nn.Parameter(Tensor(d_numerical, d_token))  
+
+        self.weight = nn.Parameter(Tensor(d_numerical, d_token))
         nn.init.xavier_uniform_(self.weight, gain=1 / math.sqrt(2))
         self.cat_recons = nn.ModuleList()
 
@@ -252,7 +252,7 @@ class Reconstructor(nn.Module):
         recon_x_cat = []
 
         for i, recon in enumerate(self.cat_recons):
-      
+
             recon_x_cat.append(recon(h_cat[:, i]))
 
         return recon_x_num, recon_x_cat
@@ -310,17 +310,17 @@ class MLPDiffusion(nn.Module):
             nn.SiLU(),
             nn.Linear(dim_t, dim_t)
         )
-        
+
         self.use_mlp = use_mlp
-    
+
     def forward(self, x, timesteps):
         emb = self.map_noise(timesteps)
         emb = emb.reshape(emb.shape[0], 2, -1).flip(1).reshape(*emb.shape) # swap sin/cos
         emb = self.time_embed(emb)
-    
+
         x = self.proj(x) + emb
         return self.mlp(x)
-    
+
 class UniModMLP(nn.Module):
     """
         Input:
@@ -344,12 +344,12 @@ class UniModMLP(nn.Module):
         self.mlp = MLPDiffusion(d_in, dim_t=dim_t, use_mlp=use_mlp)
         self.decoder = Transformer(num_layers, d_token, n_head, d_token, factor)
         self.detokenizer = Reconstructor(d_numerical, categories, d_token)
-        
+
         self.model = nn.ModuleList([self.tokenizer, self.encoder, self.mlp, self.decoder, self.detokenizer])
 
     def forward(self, x_num, x_cat, timesteps):
         e = self.tokenizer(x_num, x_cat)
-        decoder_input = e[:, 1:, :]        # ignore the first CLS token. 
+        decoder_input = e[:, 1:, :]        # ignore the first CLS token.
         y = self.encoder(decoder_input)
         pred_y = self.mlp(y.reshape(y.shape[0], -1), timesteps)
         pred_e = self.decoder(pred_y.reshape(*y.shape))
@@ -379,7 +379,7 @@ class Precond(nn.Module):
         if sigma.dim() > 1: # if learnable column-wise noise schedule, sigma conditioning is set to the defaults schedule of rho=7
             sigma_cond = (0.002 ** (1/7) + t * (80 ** (1/7) - 0.002 ** (1/7))).pow(7)
         else:
-            sigma_cond = sigma 
+            sigma_cond = sigma
         dtype = torch.float32
 
         c_skip = self.sigma_data ** 2 / (sigma ** 2 + self.sigma_data ** 2)
@@ -395,15 +395,15 @@ class Precond(nn.Module):
 
         assert F_x.dtype == dtype
         D_x = c_skip * x_num + c_out * F_x.to(torch.float32)
-        
+
         return D_x, x_cat_pred
-    
+
 
 class Model(nn.Module):
     def __init__(
             self, denoise_fn,
-            sigma_data=0.5, 
-            precond=False, 
+            sigma_data=0.5,
+            precond=False,
             net_conditioning="sigma",
             **kwargs
         ):
@@ -423,5 +423,3 @@ class Model(nn.Module):
             return self.denoise_fn_D(x_num, x_cat, t, sigma)
         else:
             return self.denoise_fn_D(x_num, x_cat, t)
-
-

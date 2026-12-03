@@ -25,7 +25,7 @@ _MODELS = {
         #  {
         #      'class': DecisionTreeClassifier, # 48
         #      'kwargs': {
-        #          'max_depth': [4, 8, 16, 32], 
+        #          'max_depth': [4, 8, 16, 32],
         #          'min_samples_split': [2, 4, 8],
         #          'min_samples_leaf': [1, 2, 4, 8]
         #      }
@@ -57,7 +57,7 @@ _MODELS = {
         # {
         #     'class': RandomForestClassifier, # 48
         #     'kwargs': {
-        #          'max_depth': [8, 16, None], 
+        #          'max_depth': [8, 16, None],
         #          'min_samples_split': [2, 4, 8],
         #          'min_samples_leaf': [1, 2, 4, 8],
         #         'n_jobs': [-1]
@@ -68,7 +68,7 @@ _MODELS = {
             'class': XGBClassifier, # 36
             'kwargs': {
                  'n_estimators': [10, 50, 100],
-                 'min_child_weight': [1, 10], 
+                 'min_child_weight': [1, 10],
                  'max_depth': [5, 10, 20],
                  'gamma': [0.0, 1.0],
                  'objective': ['binary:logistic'],
@@ -80,7 +80,7 @@ _MODELS = {
 
     ],
     'multiclass': [ # 132
-        
+
         # {
         #     'class': MLPClassifier, # 12
         #     'kwargs': {
@@ -92,7 +92,7 @@ _MODELS = {
         #  {
         #      'class': DecisionTreeClassifier, # 48
         #      'kwargs': {
-        #          'max_depth': [4, 8, 16, 32], 
+        #          'max_depth': [4, 8, 16, 32],
         #          'min_samples_split': [2, 4, 8],
         #          'min_samples_leaf': [1, 2, 4, 8]
         #      }
@@ -100,7 +100,7 @@ _MODELS = {
         # {
         #     'class': RandomForestClassifier, # 36
         #     'kwargs': {
-        #          'max_depth': [8, 16, None], 
+        #          'max_depth': [8, 16, None],
         #          'min_samples_split': [2, 4, 8],
         #          'min_samples_leaf': [1, 2, 4, 8],
         #          'n_jobs': [-1]
@@ -111,7 +111,7 @@ _MODELS = {
             'class': XGBClassifier, # 36
             'kwargs': {
                  'n_estimators': [10, 50, 100],
-                 'min_child_weight': [1, 10], 
+                 'min_child_weight': [1, 10],
                  'max_depth': [5, 10, 20],
                  'gamma': [0.0, 1.0],
                  'objective': ['binary:logistic'],
@@ -135,10 +135,10 @@ _MODELS = {
         #    }
         #},
         {
-            'class': XGBRegressor, # 36 
+            'class': XGBRegressor, # 36
             'kwargs': {
                  'n_estimators': [10, 50, 100],
-                 'min_child_weight': [1, 10], 
+                 'min_child_weight': [1, 10],
                  'max_depth': [5, 10, 20],
                  'gamma': [0.0, 1.0],
                  'objective': ['reg:linear'],
@@ -150,7 +150,7 @@ _MODELS = {
         # {
         #     'class': RandomForestRegressor, # 36
         #     'kwargs': {
-        #          'max_depth': [8, 16, None], 
+        #          'max_depth': [8, 16, None],
         #          'min_samples_split': [2, 4, 8],
         #          'min_samples_leaf': [1, 2, 4, 8],
         #          'n_jobs': [-1]
@@ -165,8 +165,8 @@ def feat_transform(data, info, label_encoder = None, encoders = None, cmax = Non
     target_col_idx = info['target_col_idx']
 
     num_cols = len(num_col_idx + cat_col_idx + target_col_idx)
-    features = [] 
-    
+    features = []
+
     if not encoders:
         encoders = {}
     for idx in range(num_cols):
@@ -175,7 +175,7 @@ def feat_transform(data, info, label_encoder = None, encoders = None, cmax = Non
         if idx in target_col_idx:
 
             if info['task_type'] != 'regression':
-                
+
                 if not label_encoder:
                     label_encoder = LabelEncoder()
                     label_encoder.fit(col)
@@ -185,7 +185,7 @@ def feat_transform(data, info, label_encoder = None, encoders = None, cmax = Non
             else:
                 col = col.astype(np.float32)
                 labels = col.astype(np.float32)
-            
+
             continue
 
         if idx in num_col_idx:
@@ -193,7 +193,7 @@ def feat_transform(data, info, label_encoder = None, encoders = None, cmax = Non
 
             if not cmin:
                 cmin = col.min()
-            
+
             if not cmax:
                 cmax = col.max()
 
@@ -213,7 +213,7 @@ def feat_transform(data, info, label_encoder = None, encoders = None, cmax = Non
                 encoder = OneHotEncoder(sparse_output=False, handle_unknown='ignore') # New in version 1.2: sparse was renamed to sparse_output
                 encoders[idx] = encoder
                 feature = encoder.fit_transform(col)
-                
+
 
         features.append(feature)
     features = np.column_stack(features)
@@ -223,7 +223,7 @@ def feat_transform(data, info, label_encoder = None, encoders = None, cmax = Non
 def prepare_ml_problem(train, test, info, val=None):
     # test_X, test_y, label_encoder, encoders = feat_transform(test, info)
     # train_X, train_y, _, _ = feat_transform(train, info, label_encoder, encoders)
-    
+
     train_X, train_y, label_encoder, encoders, cmax, cmin = feat_transform(train, info)
     test_X, test_y, _, _ , _, _ = feat_transform(test, info, label_encoder, encoders, cmax, cmin)
 
@@ -242,18 +242,18 @@ def prepare_ml_problem(train, test, info, val=None):
 
         # val_X, val_y = train_X[val_idx], train_y[val_idx]
         # train_X, train_y = train_X[train_idx], train_y[train_idx]
-        
+
         # model = _MODELS[info['task_type']]
-        
+
         # return train_X, train_y, train_X, train_y, test_X, test_y, model
 
 
 
         val_X, val_y = train_X[val_idx], train_y[val_idx]
         train_X, train_y = train_X[train_idx], train_y[train_idx]
-    
+
     model = _MODELS[info['task_type']]
-    
+
     return train_X, train_y, val_X, val_y, test_X, test_y, model
 
 class FeatureMaker:
@@ -314,7 +314,7 @@ class FeatureMaker:
         return features, labels
 
 
-def _prepare_ml_problem(train, val, test, metadata, eval): 
+def _prepare_ml_problem(train, val, test, metadata, eval):
     fm = FeatureMaker(metadata)
     x_trains, y_trains = [], []
 
@@ -339,7 +339,7 @@ def _weighted_f1(y_test, pred):
     classes = list(report.keys())[:-3]
     proportion = [  report[i]['support'] / len(y_test) for i in classes]
     weighted_f1 = np.sum(list(map(lambda i, prop: report[i]['f1-score']* (1-prop)/(len(classes)-1), classes, proportion)))
-    return weighted_f1 
+    return weighted_f1
 
 
 @ignore_warnings(category=ConvergenceWarning)
@@ -371,7 +371,7 @@ def _evaluate_multi_classification(train, test, info, val=None):
             try:
                 model.fit(x_trains, y_trains)
             except:
-                pass 
+                pass
 
             if len(unique_labels) != len(np.unique(y_valid)):
                 pred = [unique_labels[0]] * len(x_valid)
@@ -403,18 +403,18 @@ def _evaluate_multi_classification(train, test, info, val=None):
             roc_auc = roc_auc_score(np.eye(size)[y_valid], np.hstack(tmp), multi_class='ovr')
 
             results.append(
-                {   
+                {
                     "name": model_repr,
                     "param": param,
                     "macro_f1": macro_f1,
                     "weighted_f1": weighted_f1,
-                    "roc_auc": roc_auc, 
+                    "roc_auc": roc_auc,
                     "accuracy": acc
                 }
             )
 
         results = pd.DataFrame(results)
-        results['avg'] = results.loc[:, ['macro_f1', 'weighted_f1', 'roc_auc']].mean(axis=1)        
+        results['avg'] = results.loc[:, ['macro_f1', 'weighted_f1', 'roc_auc']].mean(axis=1)
         best_f1_param = results.param[results.macro_f1.idxmax()]
         best_weighted_param = results.param[results.weighted_f1.idxmax()]
         best_auroc_param = results.param[results.roc_auc.idxmax()]
@@ -428,14 +428,14 @@ def _evaluate_multi_classification(train, test, info, val=None):
 
         def _calc(best_model):
             best_scores = []
-            
+
             x_train = x_trains
             y_train = y_trains
-            
+
             try:
                 best_model.fit(x_train, y_train)
             except:
-                pass 
+                pass
 
             if len(unique_labels) != len(np.unique(y_test)):
                 pred = [unique_labels[0]] * len(x_test)
@@ -465,11 +465,11 @@ def _evaluate_multi_classification(train, test, info, val=None):
             roc_auc = roc_auc_score(np.eye(size)[y_test], np.hstack(tmp), multi_class='ovr')
 
             best_scores.append(
-                {   
+                {
                     "name": model_repr,
                     "macro_f1": macro_f1,
                     "weighted_f1": weighted_f1,
-                    "roc_auc": roc_auc, 
+                    "roc_auc": roc_auc,
                     "accuracy": acc
                 }
             )
@@ -554,15 +554,15 @@ def _evaluate_binary_classification(train, test, info, val=None):
             roc_auc = roc_auc_score(np.eye(size)[y_valid], np.hstack(tmp))
 
             results.append(
-                {   
+                {
                     "name": model_repr,
                     "param": param,
                     "binary_f1": binary_f1,
                     "weighted_f1": weighted_f1,
-                    "roc_auc": roc_auc, 
-                    "accuracy": acc, 
-                    "precision": precision, 
-                    "recall": recall, 
+                    "roc_auc": roc_auc,
+                    "accuracy": acc,
+                    "precision": precision,
+                    "recall": recall,
                     "macro_f1": macro_f1
                 }
             )
@@ -570,7 +570,7 @@ def _evaluate_binary_classification(train, test, info, val=None):
 
         # test the best model
         results = pd.DataFrame(results)
-        results['avg'] = results.loc[:, ['binary_f1', 'weighted_f1', 'roc_auc']].mean(axis=1)        
+        results['avg'] = results.loc[:, ['binary_f1', 'weighted_f1', 'roc_auc']].mean(axis=1)
         best_f1_param = results.param[results.binary_f1.idxmax()]
         best_weighted_param = results.param[results.weighted_f1.idxmax()]
         best_auroc_param = results.param[results.roc_auc.idxmax()]
@@ -618,15 +618,15 @@ def _evaluate_binary_classification(train, test, info, val=None):
                 roc_auc = roc_auc_score(np.eye(size)[y_test], np.hstack(tmp))
 
             best_scores.append(
-                {   
+                {
                     "name": model_repr,
                     # "param": param,
                     "binary_f1": binary_f1,
                     "weighted_f1": weighted_f1,
-                    "roc_auc": roc_auc, 
-                    "accuracy": acc, 
-                    "precision": precision, 
-                    "recall": recall, 
+                    "roc_auc": roc_auc,
+                    "accuracy": acc,
+                    "precision": precision,
+                    "recall": recall,
                     "macro_f1": macro_f1
                 }
             )
@@ -640,7 +640,7 @@ def _evaluate_binary_classification(train, test, info, val=None):
                 "weighted_f1": dataframe.weighted_f1.values[0],
                 "accuracy": dataframe.accuracy.values[0],
             }
-        
+
         best_f1_scores.append(_df(_calc(model_class(**best_f1_param))))
         best_weighted_scores.append(_df(_calc(model_class(**best_weighted_param))))
         best_auroc_scores.append(_df(_calc(model_class(**best_auroc_param))))
@@ -651,10 +651,10 @@ def _evaluate_binary_classification(train, test, info, val=None):
 
 @ignore_warnings(category=ConvergenceWarning)
 def _evaluate_regression(train, test, info, val=None):
-    
+
     x_trains, y_trains, x_valid, y_valid, x_test, y_test, regressors = prepare_ml_problem(train, test, info, val=val)
 
-    
+
     best_r2_scores = []
     best_ev_scores = []
     best_mae_scores = []
@@ -684,19 +684,19 @@ def _evaluate_regression(train, test, info, val=None):
             mean_absolute = mean_absolute_error(y_valid, pred)
 
             results.append(
-                {   
+                {
                     "name": model_repr,
                     "param": param,
                     "r2": r2,
                     "explained_variance": explained_variance,
-                    "mean_squared": mean_squared, 
-                    "mean_absolute": mean_absolute, 
+                    "mean_squared": mean_squared,
+                    "mean_absolute": mean_absolute,
                     "rmse": root_mean_squared
                 }
             )
 
         results = pd.DataFrame(results)
-        # results['avg'] = results.loc[:, ['r2', 'rmse']].mean(axis=1)        
+        # results['avg'] = results.loc[:, ['r2', 'rmse']].mean(axis=1)
         best_r2_param = results.param[results.r2.idxmax()]
         best_ev_param = results.param[results.explained_variance.idxmax()]
         best_mae_param = results.param[results.mean_absolute.idxmin()]
@@ -706,7 +706,7 @@ def _evaluate_regression(train, test, info, val=None):
         def _calc(best_model):
             best_scores = []
             x_train, y_train = x_trains, y_trains
-            
+
             best_model.fit(x_train, y_train)
             pred = best_model.predict(x_test)
 
@@ -717,13 +717,13 @@ def _evaluate_regression(train, test, info, val=None):
             mean_absolute = mean_absolute_error(y_test, pred)
 
             best_scores.append(
-                {   
+                {
                     "name": model_repr,
                     "param": param,
                     "r2": r2,
                     "explained_variance": explained_variance,
-                    "mean_squared": mean_squared, 
-                    "mean_absolute": mean_absolute, 
+                    "mean_squared": mean_squared,
+                    "mean_absolute": mean_absolute,
                     "rmse": root_mean_squared
                 }
             )
@@ -785,4 +785,3 @@ def compute_scores(train, test, synthesized_data, metadata, eval):
         return a.mean(axis=0), a.std(axis=0), a[['name','param']]
     else:
         return a.mean(axis=0), a.std(axis=0)
-

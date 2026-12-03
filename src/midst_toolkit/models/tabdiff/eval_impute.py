@@ -42,7 +42,7 @@ target_col = real_data.columns[info['target_col_idx'][0]]
 if task_type == "binclass":
     real_target = real_data[target_col].to_numpy().reshape(-1,1)
     real_y = encoder.fit_transform(real_target).toarray()
-    
+
     syn_y = []
     for i in range(50):
         syn_path = f'impute/{dataname}/{exp_name}/{i}.csv'
@@ -55,7 +55,7 @@ if task_type == "binclass":
     num_classes = np.max(syn_y_oh) + 1
     syn_y_oh = np.eye(num_classes)[syn_y_oh]
 
-    
+
 
 
     micro_f1 = f1_score(real_y.argmax(axis=1), syn_y_prob.argmax(axis=1), average='micro')
@@ -65,7 +65,7 @@ if task_type == "binclass":
 else:
     y_test = real_data[target_col].to_numpy()
     y_test = np.log(np.clip(y_test, 1, 20000))
-    
+
     syn_y_ = []
     error = []
     for i in range(50):
@@ -74,9 +74,8 @@ else:
         syn_y = syn_data[target_col].to_numpy()
         syn_y = np.log(np.clip(syn_y, 1, 20000))
         syn_y_.append(syn_y)
-        
+
     pred = np.stack(syn_y_).mean(0)
     root_mean_squared = root_mean_squared_error(y_test, pred)   # mean_squared_error with squared=False is deprecated
-    
+
     print("RMSE:", round(root_mean_squared, 4))
-    

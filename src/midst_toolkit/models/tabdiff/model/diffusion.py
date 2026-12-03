@@ -42,7 +42,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             np.concatenate([num_classes[i].repeat(num_classes[i]) for i in range(len(num_classes))])
         ).to(device) if len(num_classes)>0 else torch.tensor([]).to(device).int()
         self.mask_index = torch.tensor(self.num_classes).long().to(device)
-        self.neg_infinity = -1000000.0 
+        self.neg_infinity = -1000000.0
         self.num_classes_w_mask = tuple(self.num_classes + 1)
 
         offsets = np.cumsum(self.num_classes)
@@ -51,7 +51,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         for i in range(1, len(offsets)):
             self.slices_for_classes.append(np.arange(offsets[i - 1], offsets[i]))
         self.offsets = torch.from_numpy(offsets).to(device)
-        
+
         offsets = np.cumsum(self.num_classes) + np.arange(1, len(self.num_classes)+1)
         offsets = np.append([0], offsets)
         self.slices_for_classes_with_mask = []
@@ -70,21 +70,21 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         if self.num_numerical_features == 0:
             self.sampler_params['stochastic_sampler'] = False
             self.sampler_params['second_order_correction'] = False
-        
+
         self.w_num = 0.0
         self.w_cat = 0.0
         self.num_mask_idx = []
         self.cat_mask_idx = []
-        
+
         self.device = device
-        
+
         if self.scheduler == 'power_mean':
             self.num_schedule = PowerMeanNoise(**noise_schedule_params)
         elif self.scheduler == 'power_mean_per_column':
             self.num_schedule = PowerMeanNoise_PerColumn(num_numerical = num_numerical_features, **noise_schedule_params)
         else:
             raise NotImplementedError(f"The noise schedule--{self.scheduler}-- is not implemented for contiuous data at CTIME ")
-        
+
         if self.cat_scheduler == 'log_linear':
             self.cat_schedule = LogLinearNoise(**noise_schedule_params)
         elif self.cat_scheduler == 'log_linear_per_column':
@@ -106,9 +106,9 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             sigma_cat = self.cat_schedule.total_noise(t)
             dsigma_cat = self.cat_schedule.rate_noise(t)
         else:
-            sigma_num = self.sample_ctime_noise(x)       
+            sigma_num = self.sample_ctime_noise(x)
             t = self.num_schedule.inverse_to_t(sigma_num)
-            while torch.any((t < 0) + (t > 1)):     
+            while torch.any((t < 0) + (t > 1)):
                 # restrict t to [0,1]
                 # this iterative approach is equivalent to sampling from a truncated version of the orignal noise distribution
                 invalid_idx = ((t < 0) + (t > 1)).nonzero().squeeze(-1)
@@ -119,13 +119,13 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         # Convert sigma_cat to the corresponding alpha and move_chance
         alpha = torch.exp(-sigma_cat)
         move_chance = -torch.expm1(-sigma_cat)      # torch.expm1 gives better numertical stability
-            
+
         # Continuous forward diff
         x_num_t = x_num
         if x_num.shape[1] > 0:
             noise = torch.randn_like(x_num)
             x_num_t = x_num + noise * sigma_num
-        
+
         # Discrete forward diff
         x_cat_t = x_cat
         x_cat_t_soft = x_cat # in the case where x_cat is empty, x_cat_t_soft will have the same shape as x_cat
@@ -135,7 +135,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             x_cat_t, x_cat_t_soft = self.q_xt(x_cat, move_chance, strategy=strategy)
 
         # Predict orignal data (distribution)
-        model_out_num, model_out_cat = self._denoise_fn(   
+        model_out_num, model_out_cat = self._denoise_fn(
             x_num_t, x_cat_t_soft,
             t.squeeze(), sigma=sigma_num
         )
@@ -148,7 +148,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         if x_cat.shape[1] > 0:
             logits = self._subs_parameterization(model_out_cat, x_cat_t)    # log normalized probabilities, with the entry mask category being set to -inf
             d_loss = self._absorbed_closs(logits, x_cat, sigma_cat, dsigma_cat)
-            
+
         return d_loss.mean(), c_loss.mean()
 
     @torch.no_grad()
@@ -156,11 +156,11 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         b = num_samples
         device = self.device
         dtype = torch.float32
-        
+
         # Create the chain of t
         t = torch.linspace(0,1,self.num_timesteps, dtype=dtype, device=device)      # times = 0.0,...,1.0
         t = t[:, None]
-        
+
         # Compute the chains of sigma
         sigma_num_cur = self.num_schedule.total_noise(t)
         sigma_cat_cur = self.cat_schedule.total_noise(t)
@@ -168,7 +168,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         sigma_num_next[1:] = sigma_num_cur[0:-1]
         sigma_cat_next = torch.zeros_like(sigma_cat_cur)
         sigma_cat_next[1:] = sigma_cat_cur[0:-1]
-        
+
         # Prepare sigma_hat for stochastic sampling mode
         if self.sampler_params['stochastic_sampler']:
             gamma = min(S_churn / self.num_timesteps, np.sqrt(2) - 1) * (S_min <= sigma_num_cur) * (sigma_num_cur <= S_max)
@@ -185,10 +185,10 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             t_hat = t
             sigma_num_hat = sigma_num_cur
             sigma_cat_hat = sigma_cat_cur
-                
+
         # Sample priors for the continuous dimensions
-        z_norm = torch.randn((b, self.num_numerical_features), device=device) * sigma_num_cur[-1] 
-            
+        z_norm = torch.randn((b, self.num_numerical_features), device=device) * sigma_num_cur[-1]
+
         # Sample priors for the discrete dimensions
         has_cat = len(self.num_classes) > 0
         z_cat = torch.zeros((b, 0), device=device).float()      # the default values for categorical sample if the dataset has no categorical entry
@@ -197,22 +197,22 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
                 b,
                 len(self.num_classes),
             )
-        
+
         pbar = tqdm(reversed(range(0, self.num_timesteps)), total=self.num_timesteps)
         pbar.set_description(f"Sampling Progress")
-        for i in pbar:                  
+        for i in pbar:
             z_norm, z_cat, q_xs = self.edm_update(
-                z_norm, z_cat, i, 
+                z_norm, z_cat, i,
                 t[i], t[i-1] if i > 0 else None, t_hat[i],
-                sigma_num_cur[i], sigma_num_next[i], sigma_num_hat[i], 
+                sigma_num_cur[i], sigma_num_next[i], sigma_num_hat[i],
                 sigma_cat_cur[i], sigma_cat_next[i], sigma_cat_hat[i],
             )
-        
+
         assert torch.all(z_cat < self.mask_index)
         sample = torch.cat([z_norm, z_cat], dim=1).cpu()
         return sample
-    
-    def sample_all(self, num_samples, batch_size, keep_nan_samples=False):        
+
+    def sample_all(self, num_samples, batch_size, keep_nan_samples=False):
         b = batch_size
 
         all_samples = []
@@ -234,13 +234,13 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         x_gen = torch.cat(all_samples, dim=0)[:num_samples]
 
         return x_gen
-    
+
     def q_xt(self, x, move_chance, strategy='hard'):
         """Computes the noisy sample xt.
 
         Args:
         x: int torch.Tensor with shape (batch_size,
-            diffusion_model_input_length), input. 
+            diffusion_model_input_length), input.
         move_chance: float torch.Tensor with shape (batch_size, 1).
         """
         if strategy == 'hard':
@@ -267,14 +267,14 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
                 # retrieve the hard samples
                 xt[:, i] = torch.where(soft_sample_i[:,1] > soft_sample_i[:,0], self.mask_index[i], x[:,i])
             return xt, xt_soft
-    
-    
+
+
     def _subs_parameterization(self, unormalized_prob, xt):
         # log prob at the mask index = - infinity
         unormalized_prob = self.pad(unormalized_prob, self.neg_infinity)
-        
+
         unormalized_prob[:, range(unormalized_prob.shape[1]), self.mask_index] += self.neg_infinity
-        
+
         # Take log softmax on the unnormalized probabilities to the logits
         logits = unormalized_prob - torch.logsumexp(unormalized_prob, dim=-1,
                                         keepdim=True)
@@ -283,20 +283,20 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         # to -infinity except for the indices corresponding to
         # the unmasked tokens.
         unmasked_indices = (xt != self.mask_index)    # (bs, K)
-        logits[unmasked_indices] = self.neg_infinity 
+        logits[unmasked_indices] = self.neg_infinity
         logits[unmasked_indices, xt[unmasked_indices]] = 0
         return logits
-    
+
     def pad(self, x, pad_value):
         """
-        Converts a concatenated tensor of class probabilities into a padded matrix, 
-        where each sub-tensor is padded along the last dimension to match the largest 
+        Converts a concatenated tensor of class probabilities into a padded matrix,
+        where each sub-tensor is padded along the last dimension to match the largest
         category size (max number of classes).
 
         Args:
-            x (Tensor): The input tensor containing concatenated probabilities for all the categories in x_cat. 
+            x (Tensor): The input tensor containing concatenated probabilities for all the categories in x_cat.
                         [bs, sum(num_classes_w_mask)]
-            pad_value (float): The value filled into the dummy entries, which are padded to ensure all sub-tensors have equal size 
+            pad_value (float): The value filled into the dummy entries, which are padded to ensure all sub-tensors have equal size
                             along the last dimension.
 
         Returns:
@@ -307,20 +307,20 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         max_K = max(self.num_classes_w_mask)
         padded_ = [
             torch.cat((
-                t, 
+                t,
                 pad_value*torch.ones(*(t.shape[:-1]), max_K-t.shape[-1], dtype=t.dtype, device=t.device)
-            ), dim=-1) 
+            ), dim=-1)
         for t in splited]
         out = torch.stack(padded_, dim=-2)
         return out
-    
+
     def to_one_hot(self, x_cat):
         x_cat_oh = torch.cat(
-            [F.one_hot(x_cat[:, i], num_classes=self.num_classes[i]+1,) for i in range(len(self.num_classes))], 
+            [F.one_hot(x_cat[:, i], num_classes=self.num_classes[i]+1,) for i in range(len(self.num_classes))],
             dim=-1
         )
         return x_cat_oh
-    
+
     def _absorbed_closs(self, model_output, x0, sigma, dsigma):
         """
             alpha: (bs,)
@@ -333,14 +333,14 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             elbo_weight = - dsigma / torch.expm1(sigma)
         else:
             elbo_weight = -1/(1-alpha)
-        
+
         loss = elbo_weight * log_p_theta
         return loss
-    
+
     def _sample_masked_prior(self, *batch_dims):
-        return self.mask_index[None,:] * torch.ones(    
+        return self.mask_index[None,:] * torch.ones(
         * batch_dims, dtype=torch.int64, device=self.mask_index.device)
-        
+
     def _mdlm_update(self, log_p_x0, x, alpha_t, alpha_s):
         """
             # t: (bs,)
@@ -351,28 +351,28 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             alpha_s: (bs,1/K_cat)
         """
         move_chance_t = 1 - alpha_t
-        move_chance_s = 1 - alpha_s     
+        move_chance_s = 1 - alpha_s
         move_chance_t = move_chance_t.unsqueeze(-1)
         move_chance_s = move_chance_s.unsqueeze(-1)
         assert move_chance_t.ndim == log_p_x0.ndim
         # Technically, this isn't q_xs since there's a division
         # term that is missing. This division term doesn't affect
         # the samples.
-        # There is a noremalizing term is (1-\alpha_t) who's responsility is to ensure q_xs is normalized. 
+        # There is a noremalizing term is (1-\alpha_t) who's responsility is to ensure q_xs is normalized.
         # However, omiting it won't make a difference for the Gumbel-max sampling trick in  _sample_categorical()
         q_xs = log_p_x0.exp() * (move_chance_t
                                 - move_chance_s)
         q_xs[:, range(q_xs.shape[1]), self.mask_index] = move_chance_s[:, :, 0]
-        
+
         # Important: make sure that prob of dummy classes are exactly 0
         dummy_mask = torch.tensor([[(1 if i <= mask_idx else 0) for i in range(max(self.mask_index+1))] for mask_idx in self.mask_index], device=q_xs.device)
         dummy_mask = torch.ones_like(q_xs) * dummy_mask
         q_xs *= dummy_mask
-        
+
         _x = self._sample_categorical(q_xs)
 
         copy_flag = (x != self.mask_index).to(x.dtype)
-        
+
         z_cat = copy_flag * x + (1 - copy_flag) * _x
         return copy_flag * x + (1 - copy_flag) * _x, q_xs
 
@@ -381,7 +381,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             1e-10
             - (torch.rand_like(categorical_probs) + 1e-10).log())
         return (categorical_probs / gumbel_norm).argmax(dim=-1)
-    
+
     def sample_ctime_noise(self, batch):
         if self.noise_dist == 'log_norm':
             rnd_normal = torch.randn(batch.shape[0], device=batch.device)
@@ -392,26 +392,26 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
 
     def _edm_loss(self, D_yn, y, sigma):
         weight = (sigma ** 2 + self.edm_params['sigma_data'] ** 2) / (sigma * self.edm_params['sigma_data']) ** 2
-    
+
         target = y
         loss = weight * ((D_yn - target) ** 2)
 
         return loss
-    
+
     def edm_update(
-            self, x_num_cur, x_cat_cur, i, 
+            self, x_num_cur, x_cat_cur, i,
             t_cur, t_next, t_hat,
-            sigma_num_cur, sigma_num_next, sigma_num_hat, 
-            sigma_cat_cur, sigma_cat_next, sigma_cat_hat, 
+            sigma_num_cur, sigma_num_next, sigma_num_hat,
+            sigma_cat_cur, sigma_cat_next, sigma_cat_hat,
         ):
         """
         i = T-1,...,0
         """
         cfg = self.y_only_model is not None
-        
+
         b = x_num_cur.shape[0]
         has_cat = len(self.num_classes) > 0
-        
+
         # Get x_num_hat by move towards the noise by a small step
         x_num_hat = x_num_cur + (sigma_num_hat ** 2 - sigma_num_cur ** 2).sqrt() * S_noise * torch.randn_like(x_num_cur)
         # Get x_cat_hat
@@ -424,7 +424,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             x_num_hat.float(), x_cat_hat_oh,
             t_hat.squeeze().repeat(b), sigma=sigma_num_hat.unsqueeze(0).repeat(b,1)  # sigma accepts (bs, K_num)
         )
-        
+
         # Apply cfg updates, if is in cfg mode
         is_bin_class = len(self.num_mask_idx) == 0
         is_learnable = self.scheduler=="power_mean_per_column"
@@ -440,24 +440,24 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             idx = list(chain(*[self.slices_for_classes_with_mask[i] for i in self.cat_mask_idx]))
             y_cat_hat = x_cat_hat_oh[:,idx]
             y_only_denoised, y_only_raw_logits = self.y_only_model(
-                y_num_hat, 
+                y_num_hat,
                 y_cat_hat,
                 t_hat.squeeze().repeat(b), sigma=sigma_cond.unsqueeze(0).repeat(b,1)  # sigma accepts (bs, K_num)
             )
-            
+
             denoised[:, self.num_mask_idx] *= 1 + self.w_num
             denoised[:, self.num_mask_idx] -= self.w_num*y_only_denoised
-            
+
             mask_logit_idx = [self.slices_for_classes_with_mask[i] for i in self.cat_mask_idx]
             mask_logit_idx = np.concatenate(mask_logit_idx) if len(mask_logit_idx)>0 else np.array([])
-            
+
             raw_logits[:, mask_logit_idx] *= 1 + self.w_cat
             raw_logits[:, mask_logit_idx] -= self.w_cat*y_only_raw_logits
-        
+
         # Euler step
         d_cur = (x_num_hat - denoised) / sigma_num_hat
         x_num_next = x_num_hat + (sigma_num_next - sigma_num_hat) * d_cur
-        
+
         # Unmasking
         x_cat_next = x_cat_cur
         q_xs = torch.zeros_like(x_cat_cur).float()
@@ -466,7 +466,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             alpha_t = torch.exp(-sigma_cat_hat).unsqueeze(0).repeat(b,1)
             alpha_s = torch.exp(-sigma_cat_next).unsqueeze(0).repeat(b,1)
             x_cat_next, q_xs = self._mdlm_update(logits, x_cat_hat, alpha_t, alpha_s)
-        
+
         # Apply 2nd order correction.
         if self.sampler_params['second_order_correction']:
             if i > 0:
@@ -493,10 +493,10 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
                     )
                     denoised[:, self.num_mask_idx] *= 1 + self.w_num
                     denoised[:, self.num_mask_idx] -= self.w_num*y_only_denoised
-                
+
                 d_prime = (x_num_next - denoised) / sigma_num_next
                 x_num_next = x_num_hat + (sigma_num_next - sigma_num_hat) * (0.5 * d_cur + 0.5 * d_prime)
-        
+
         return x_num_next, x_cat_next, q_xs
 
 
@@ -505,7 +505,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         self.w_cat = w_cat
         self.num_mask_idx = num_mask_idx
         self.cat_mask_idx = cat_mask_idx
-        
+
         b = x_num.size(0)
         device = self.device
         dtype = torch.float32
@@ -519,7 +519,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         # Create the chain of t
         t = torch.linspace(0,1,self.num_timesteps, dtype=dtype, device=device)      # times = 0.0,...,1.0
         t = t[:, None]
-        
+
         # Compute the chains of sigma
         sigma_num_cur = self.num_schedule.total_noise(t)
         sigma_cat_cur = self.cat_schedule.total_noise(t)
@@ -527,7 +527,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
         sigma_num_next[1:] = sigma_num_cur[0:-1]
         sigma_cat_next = torch.zeros_like(sigma_cat_cur)
         sigma_cat_next[1:] = sigma_cat_cur[0:-1]
-        
+
         # Prepare sigma_hat for stochastic sampling mode
         if self.sampler_params['stochastic_sampler']:
             gamma = min(S_churn / self.num_timesteps, np.sqrt(2) - 1) * (S_min <= sigma_num_cur) * (sigma_num_cur <= S_max)
@@ -550,7 +550,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
             z_norm = x_num + torch.randn((b, self.num_numerical_features), device=device) * sigma_num_cur[-1]   # z_{t_max} = x_0(masked) + sigma_max*epsilon
         elif impute_condition == "x_0":
             z_norm = x_num
-            
+
         # Sample priors for the discrete dimensions
         has_cat = len(self.num_classes) > 0
         z_cat = torch.zeros((b, 0), device=device).float()      # the default values for categorical sample if the dataset has no categorical entry
@@ -562,7 +562,7 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
                 )   # z_{t_max} is still all pushed to [MASK]
             elif impute_condition == "x_0":
                 z_cat = x_cat
-        
+
         pbar = tqdm(reversed(range(0, self.num_timesteps)), total=self.num_timesteps)
         pbar.set_description(f"Sampling Progress")
         for i in pbar:
@@ -575,12 +575,12 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
                 elif impute_condition == "x_0":
                     z_norm_known = x_num
                     z_cat_known = x_cat
-                
+
                 # Get unknown by Reverse Step
                 z_norm_unknown, z_cat_unknown, q_xs = self.edm_update(
-                    z_norm, z_cat, i, 
+                    z_norm, z_cat, i,
                     t[i], t[i-1] if i > 0 else None, t_hat[i],
-                    sigma_num_cur[i], sigma_num_next[i], sigma_num_hat[i], 
+                    sigma_num_cur[i], sigma_num_next[i], sigma_num_hat[i],
                     sigma_cat_cur[i], sigma_cat_next[i], sigma_cat_hat[i],
                 )
                 z_norm = (1 - num_mask)  * z_norm_known + num_mask * z_norm_unknown
@@ -591,7 +591,6 @@ class UnifiedCtimeDiffusion(torch.nn.Module):
                     z_norm = z_norm + (sigma_num_cur[i] ** 2 - sigma_num_next[i] ** 2).sqrt() * S_noise * torch.randn_like(z_norm)
                     move_chance = -torch.expm1(sigma_cat_next[i] - sigma_cat_cur[i])
                     z_cat, _ = self.q_xt(z_cat, move_chance)
-        
+
         sample = torch.cat([z_norm, z_cat], dim=1).cpu()
         return sample
-    

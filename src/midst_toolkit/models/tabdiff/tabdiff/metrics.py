@@ -32,15 +32,15 @@ class TabMetrics(object):
             metrics.update(out_metrics)
             extras.update(out_extras)
         return metrics, extras
-    
+
     def evaluate_density(self, syn_data):
         real_data = pd.read_csv(self.real_data_path)
         real_data.columns = range(len(real_data.columns))
         syn_data.columns = range(len(syn_data.columns))
-        
+
 
         info = deepcopy(self.info)
-        
+
         y_only = len(syn_data.columns)==1
         if y_only:
             target_col_idx = info['target_col_idx'][0]
@@ -80,12 +80,12 @@ class TabMetrics(object):
             "trends": trend_details
         }
         return out_metrics, out_extras
-    
+
     def evaluate_mle(self, syn_data):
         train = syn_data.to_numpy()
         test = pd.read_csv(self.test_data_path).to_numpy()
         val = pd.read_csv(self.val_data_path).to_numpy() if self.val_data_path else None
-        
+
         info = deepcopy(self.info)
 
         task_type = info['task_type']
@@ -94,16 +94,16 @@ class TabMetrics(object):
 
         if task_type == 'regression':
             best_r2_scores, best_rmse_scores = evaluator(train, test, info, val=val)
-            
+
             overall_scores = {}
             for score_name in ['best_r2_scores', 'best_rmse_scores']:
                 overall_scores[score_name] = {}
-                
+
                 scores = eval(score_name)
                 for method in scores:
-                    name = method['name']  
+                    name = method['name']
                     method.pop('name')
-                    overall_scores[score_name][name] = method 
+                    overall_scores[score_name][name] = method
 
         else:
             best_f1_scores, best_weighted_scores, best_auroc_scores, best_acc_scores, best_avg_scores = evaluator(train, test, info, val=val)
@@ -111,13 +111,13 @@ class TabMetrics(object):
             overall_scores = {}
             for score_name in ['best_f1_scores', 'best_weighted_scores', 'best_auroc_scores', 'best_acc_scores', 'best_avg_scores']:
                 overall_scores[score_name] = {}
-                
+
                 scores = eval(score_name)
                 for method in scores:
-                    name = method['name']  
+                    name = method['name']
                     method.pop('name')
                     overall_scores[score_name][name] = method
-                    
+
         mle_score = overall_scores['best_rmse_scores']['XGBRegressor']['RMSE'] if task_type == 'regression' else overall_scores['best_auroc_scores']['XGBClassifier']['roc_auc']
         out_metrics = {
             "mle": mle_score,
@@ -126,7 +126,7 @@ class TabMetrics(object):
             "mle": overall_scores,
         }
         return out_metrics, out_extras
-    
+
     def evaluate_c2st(self, syn_data):
         info = deepcopy(self.info)
         real_data = pd.read_csv(self.real_data_path)
@@ -144,7 +144,7 @@ class TabMetrics(object):
             synthetic_data=new_syn_data,
             metadata=metadata
         )
-        
+
         out_metrics = {
             "c2st": score,
         }
@@ -155,7 +155,7 @@ class TabMetrics(object):
         info = deepcopy(self.info)
         real_data = pd.read_csv(self.real_data_path)
         test_data = pd.read_csv(self.test_data_path)
-        
+
         num_col_idx = info['num_col_idx']
         cat_col_idx = info['cat_col_idx']
         target_col_idx = info['target_col_idx']
@@ -172,8 +172,8 @@ class TabMetrics(object):
         syn_data.columns = list(np.arange(len(real_data.columns)))
         test_data.columns = list(np.arange(len(real_data.columns)))
         for i in num_col_idx:
-            num_ranges.append(real_data[i].max() - real_data[i].min()) 
-        
+            num_ranges.append(real_data[i].max() - real_data[i].min())
+
         num_ranges = np.array(num_ranges)
 
 
@@ -212,7 +212,7 @@ class TabMetrics(object):
         device = self.device
 
         real_data_th = torch.tensor(real_data_np).to(device)
-        syn_data_th = torch.tensor(syn_data_np).to(device)  
+        syn_data_th = torch.tensor(syn_data_np).to(device)
         test_data_th = torch.tensor(test_data_np).to(device)
 
         dcrs_real = []
@@ -224,17 +224,17 @@ class TabMetrics(object):
                 batch_syn_data_th = syn_data_th[i*batch_size: (i+1) * batch_size]
             else:
                 batch_syn_data_th = syn_data_th[i*batch_size:]
-                
+
             dcr_real = (batch_syn_data_th[:, None] - real_data_th).abs().sum(dim = 2).min(dim = 1).values
             dcr_test = (batch_syn_data_th[:, None] - test_data_th).abs().sum(dim = 2).min(dim = 1).values
             dcrs_real.append(dcr_real)
             dcrs_test.append(dcr_test)
-            
+
         dcrs_real = torch.cat(dcrs_real)
         dcrs_test = torch.cat(dcrs_test)
-        
+
         score = (dcrs_real < dcrs_test).nonzero().shape[0] / dcrs_real.shape[0]
-        
+
         out_metrics = {
             "dcr": score,
         }
@@ -243,8 +243,8 @@ class TabMetrics(object):
             "dcr_test": dcrs_test.cpu().numpy(),
         }
         return out_metrics, out_extras
-        
-    
+
+
     def plot_density(self, syn_data):
         syn_data_cp = deepcopy(syn_data)
         real_data = pd.read_csv(self.real_data_path)
@@ -256,13 +256,13 @@ class TabMetrics(object):
             syn_data_cp = self.complete_y_only_data(syn_data_cp, real_data, target_col_name)
         img = plot_density(syn_data_cp, real_data, info)
         return img
-    
+
     def complete_y_only_data(self, syn_data, real_data, target_col_idx):
         syn_target_col = deepcopy(syn_data.iloc[:, 0])
         syn_data = deepcopy(real_data)
         syn_data[target_col_idx] = syn_target_col
         return syn_data
-        
+
 
 def reorder(real_data, syn_data, info):
     num_col_idx = deepcopy(info['num_col_idx']) # BUG: info will be modified by += in the next few lines
@@ -283,11 +283,11 @@ def reorder(real_data, syn_data, info):
 
     syn_num_data = syn_data[num_col_idx]
     syn_cat_data = syn_data[cat_col_idx]
-    
+
     new_syn_data = pd.concat([syn_num_data, syn_cat_data], axis=1)
     new_syn_data.columns = range(len(new_syn_data.columns))
 
-    
+
     metadata = info['metadata']
 
     columns = metadata['columns']
@@ -301,6 +301,6 @@ def reorder(real_data, syn_data, info):
             metadata['columns'][i] = columns[num_col_idx[i]]
         else:
             metadata['columns'][i] = columns[cat_col_idx[i-len(num_col_idx)]]
-    
+
 
     return new_real_data, new_syn_data, metadata

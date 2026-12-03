@@ -45,16 +45,16 @@ class MetricsReport:
 
     def get_val_score(self) -> float:
         return self._res["val"]["r2"] if "r2" in self._res["val"] else self._res["val"]["f1"]
-    
+
     def get_test_score(self) -> float:
         return self._res["test"]["r2"] if "r2" in self._res["test"] else self._res["test"]["f1"]
-    
+
     def print_metrics(self) -> None:
         res = {
             "val": {k: np.around(self._res["val"][k], 4) for k in self._res["val"]},
             "test": {k: np.around(self._res["test"][k], 4) for k in self._res["test"]}
         }
-    
+
         print("*"*100)
         print("[val]")
         print(res["val"])
@@ -69,7 +69,7 @@ class SeedsMetricsReport:
 
     def add_report(self, report: MetricsReport) -> None:
         self._reports.append(report)
-    
+
     def get_mean_std(self) -> dict:
         res = {k: {} for k in ["train", "val", "test"]}
         for split in self._reports[0].get_splits_names():

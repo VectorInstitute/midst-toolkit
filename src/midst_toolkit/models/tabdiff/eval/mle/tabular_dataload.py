@@ -37,7 +37,7 @@ def _load_json(path):
 
 def _load_file(filename, loader):
     local_path = os.path.join(DATA_PATH, filename)
-    
+
     if loader == np.load:
         return loader(local_path, allow_pickle=True)
     return loader(local_path)
@@ -73,7 +73,7 @@ def load_data(name):
         cat_cols = cat_cols + target_cols
 
     return train, test, (cat_cols, info)
-        
+
 
 def get_dataset(FLAGS, evaluation=False):
 
@@ -108,4 +108,3 @@ def get_dataset(FLAGS, evaluation=False):
 
 
     return train, train_con_data, train_dis_data, test, (transformer_con, transformer_dis, cols[1]), con_idx, dis_idx
-        

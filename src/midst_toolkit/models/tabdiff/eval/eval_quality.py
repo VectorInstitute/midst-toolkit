@@ -1,7 +1,7 @@
 import glob
 import numpy as np
 import pandas as pd
-import os 
+import os
 import sys
 import json
 
@@ -42,13 +42,13 @@ def evaluate_quality(real_path, syn_path, info_path):
         num_col_idx += target_col_idx
     else:
         cat_col_idx += target_col_idx
-        
+
     num_real_data = real_data[num_col_idx]
     cat_real_data = real_data[cat_col_idx]
 
     num_real_data_np = num_real_data.to_numpy()
     cat_real_data_np = cat_real_data.to_numpy().astype('str')
-        
+
 
     num_syn_data = syn_data[num_col_idx]
     cat_syn_data = syn_data[cat_col_idx]
@@ -73,7 +73,7 @@ def evaluate_quality(real_path, syn_path, info_path):
     le_syn_data = pd.DataFrame(np.concatenate((num_syn_data_np, cat_syn_data_oh), axis = 1)).astype(float)
     le_syn_num = pd.DataFrame(num_syn_data_np).astype(float)
     le_syn_cat = pd.DataFrame(cat_syn_data_oh).astype(float)
-    
+
      # Check for nan
     if le_syn_data.isnull().values.any():
         nan_coordinate = np.isnan(le_syn_data.to_numpy()).nonzero()
@@ -81,7 +81,7 @@ def evaluate_quality(real_path, syn_path, info_path):
         print(f"Synthetic data contains NaN at row {nan_row}: ")
         print(le_syn_data.iloc[nan_row])
         return None, None
-        
+
 
     np.set_printoptions(precision=4)
 
@@ -112,10 +112,10 @@ if __name__ == '__main__':
     if exp_name is None:
         exp_name = "non_learnable_schedule" if args.non_learnable_schedule else "learnable_schedule"
     dataname = args.dataname
-    data_dir = f'data/{dataname}' 
+    data_dir = f'data/{dataname}'
     info_path = f'{data_dir}/info.json'
     real_path = f'synthetic/{dataname}/real.csv'
-    
+
     sample_dir = f"eval/report_runs/{exp_name}/{dataname}/all_samples"
     sample_paths = glob.glob(os.path.join(sample_dir, "*.csv"))
     print(f"{len(sample_paths )} samples loaded from {sample_dir}")
@@ -132,9 +132,9 @@ if __name__ == '__main__':
     betas = np.array(betas)
     alpha_percent = alphas * 100
     beta_percent = betas * 100
-    
+
     quality = pd.DataFrame({
-        'alpha': alpha_percent, 
+        'alpha': alpha_percent,
         'beta': beta_percent
     })
     avg = quality.mean(axis=0).round(2)
@@ -142,7 +142,7 @@ if __name__ == '__main__':
     quality_avg_std = pd.concat([avg, std], axis=1, ignore_index=True)
     quality_avg_std.columns = ["avg", "std"]
     quality_avg_std.index = ["alpha", "beta"]
-    
+
     save_dir = os.path.dirname(sample_dir)
     quality.to_csv(os.path.join(save_dir, "quality.csv"), index=True)
     avg_std = pd.read_csv(os.path.join(save_dir, "avg_std.csv"), index_col=0)
