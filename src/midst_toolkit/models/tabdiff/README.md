@@ -124,18 +124,6 @@ python main.py --dataname <NAME_OF_DATASET> --mode test --report --no_wandb
 
 This will sample 20 synthetic tables randomly. Meanwhile, it will evaluate the density, mle, and c2st scores for each sample and report their average and standard deviation. The results will be printed out in the terminal, and the samples and detailed evaluation results will be placed in ./eval/report_runs/<EXP_NAME>/<NAME_OF_DATASET>/.
 
-## Evaluating on Additional Fidelity Metrics ($\alpha$-precision and $\beta$-recall scores)
-To evaluate TabDiff on the additional fidelity metrics ($\alpha$-precision and $\beta$-recall scores), you need to first make sure that you have already generated some samples by the previous commands. Then, you need to switch to the `synthcity` environment (as the synthcity packet used to compute those metrics conflicts with the main environment), by running
-```
-conda activate synthcity
-```
-Then, evaluate the metrics by running
-```
-python eval/eval_quality.py --dataname <NAME_OF_DATASET>
-```
-
-Similarly, the results will be printed out in the terminal and added to ./eval/report_runs/<EXP_NAME>/<NAME_OF_DATASET>/
-
 ## Evaluating Data Privacy (DCR score)
 To evalute the privacy metric DCR score, you first need to retrain all the models, as the metric requires an equal split between the training and testing data (our initial splits employ a 90/10 ratio). To retrain with an equal split, run the training command but append `_dcr` to ```<NAME_OF_DATASET>```
 ```
