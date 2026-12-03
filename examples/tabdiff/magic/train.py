@@ -22,9 +22,10 @@ import os
 import pickle
 import sys
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Mapping
+from typing import Any
 
 
 # CUBLAS needs this before the first cuBLAS call, so it is set before torch is imported.
