@@ -350,7 +350,7 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Training of TabDiff")
 
-    parser.add_argument("--dataname", type=str, default="adult", help="Name of dataset.")
+    parser.add_argument("--dataname", type=str, default="magic", help="Name of dataset.")
     parser.add_argument("--gpu", type=int, default=0, help="GPU index.")
 
     args = parser.parse_args()

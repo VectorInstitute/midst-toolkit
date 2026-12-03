@@ -107,7 +107,7 @@ To train an unconditional TabDiff model across the entire table, run
 python main.py --dataname <NAME_OF_DATASET> --mode train
 ```
 
-Current Options of ```<NAME_OF_DATASET>``` are: adult, default, shoppers, magic, beijing, news
+Current Options of ```<NAME_OF_DATASET>``` are: magic, diabetes_cdtd_legacy
 
 Wanb logging is enabled by default. To disable it and log locally, add the ```--no_wandb``` flag.
 

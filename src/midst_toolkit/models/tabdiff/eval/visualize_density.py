@@ -77,7 +77,7 @@ def plot_density(syn_data, real_data, info, num_per_row=3):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
 
-    parser.add_argument('--dataname', type=str, default='adult')
+    parser.add_argument('--dataname', type=str, default='magic')
     parser.add_argument('--sample_file_name', type=str, default='tabsyn.csv')
 
     args = parser.parse_args()

@@ -9,7 +9,7 @@ import json
 
 parser = argparse.ArgumentParser(description='Missing Value Imputation')
 
-parser.add_argument('--dataname', type=str, default='adult', help='Name of dataset.')
+parser.add_argument('--dataname', type=str, default='magic', help='Name of dataset.')
 parser.add_argument('--exp_name', type=str, default=None)
 parser.add_argument('--col', type=int, default=0, help='Numerical Column to Impute')
 parser.add_argument('--non_learnable_schedule', action='store_true')

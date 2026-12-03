@@ -11,63 +11,6 @@ TYPE_TRANSFORM = {"float", np.float32, "str", str, "int", int}
 INFO_PATH = "data/Info"
 
 
-def preprocess_beijing():
-    with open(f"{INFO_PATH}/beijing.json", "r") as f:
-        info = json.load(f)
-
-    data_path = info["raw_data_path"]
-
-    data_df = pd.read_csv(data_path)
-    columns = data_df.columns
-
-    data_df = data_df[columns[1:]]
-
-    df_cleaned = data_df.dropna()
-    df_cleaned.to_csv(info["data_path"], index=False)
-
-
-def preprocess_news(remove_cat=False):
-    name = "news" if not remove_cat else "news_nocat"
-    with open(f"{INFO_PATH}/{name}.json", "r") as f:
-        info = json.load(f)
-
-    data_path = info["raw_data_path"]
-    data_df = pd.read_csv(data_path)
-    data_df = data_df.drop("url", axis=1)
-
-    columns = np.array(data_df.columns.tolist())
-
-    cat_columns1 = columns[list(range(12, 18))]
-    cat_columns2 = columns[list(range(30, 38))]
-
-    if not remove_cat:
-        cat_col1 = data_df[cat_columns1].astype(int).to_numpy().argmax(axis=1)
-        cat_col2 = data_df[cat_columns2].astype(int).to_numpy().argmax(axis=1)
-
-    data_df = data_df.drop(cat_columns2, axis=1)
-    data_df = data_df.drop(cat_columns1, axis=1)
-
-    if not remove_cat:
-        data_df["data_channel"] = cat_col1
-        data_df["weekday"] = cat_col2
-
-    data_save_path = f"data/{name}/{name}.csv"
-    data_df.to_csv(f"{data_save_path}", index=False)
-
-    columns = np.array(data_df.columns.tolist())
-    num_columns = columns[list(range(45))]
-    cat_columns = ["data_channel", "weekday"] if not remove_cat else []
-    target_columns = columns[[45]]
-
-    info["num_col_idx"] = list(range(45))
-    info["cat_col_idx"] = [46, 47] if not remove_cat else []
-    info["target_col_idx"] = [45]
-    info["data_path"] = data_save_path
-
-    with open(f"{INFO_PATH}/{name}.json", "w") as file:
-        json.dump(info, file, indent=4)
-
-
 def get_column_name_mapping(data_df, num_col_idx, cat_col_idx, target_col_idx, column_names=None):
     if not column_names:
         column_names = np.array(data_df.columns.tolist())
@@ -131,12 +74,6 @@ def train_val_test_split(data_df, cat_columns, num_train=0, num_test=0):
 
 
 def process_data(name):
-    if name == "news":
-        preprocess_news()
-    elif name == "news_nocat":
-        preprocess_news(remove_cat=True)
-    elif name == "beijing":
-        preprocess_beijing()
     # Competition/MIDST diabetes fixtures use encoded train/test CSVs as raw inputs (no clinical re-prep).
     # Upstream CDTD clinical Info renamed to diabetes_cdtd_legacy.json to avoid name collision.
     # No TabDiff *_dcr 50/50 resplit path: DCR is computed via the MIDST evaluation toolkit.
@@ -182,21 +119,7 @@ def process_data(name):
         # if testing data is given
         test_path = info["test_path"]
 
-        if (
-            "adult" in name
-        ):  # BUG: currently data saved at adult's test_path cannot be directly loaded. Consider integrate the following code to a preprocesing function for adult
-            with open(test_path, "r") as f:
-                lines = f.readlines()[1:]
-                test_save_path = f"data/{name}/test.data"
-                if not os.path.exists(test_save_path):
-                    with open(test_save_path, "a") as f1:
-                        for line in lines:
-                            save_line = line.strip("\n").strip(".")
-                            f1.write(f"{save_line}\n")
-
-            test_df = pd.read_csv(test_save_path, header=None)
-        else:
-            test_df = pd.read_csv(test_path, header=info["header"])
+        test_df = pd.read_csv(test_path, header=info["header"])
 
         if has_val:  # currently you cannot have a val path without a test path
             val_path = info["val_path"]
@@ -395,13 +318,7 @@ if __name__ == "__main__":
         process_data(args.dataname)
     else:
         for name in [
-            "adult",
-            "default",
-            "shoppers",
             "magic",
-            "beijing",
-            "news",
-            "news_nocat",
             # CDTD clinical Info only (prep removed); not competition diabetes fixtures:
             "diabetes_cdtd_legacy",
         ]:
