@@ -342,7 +342,6 @@ class Trainer:
 
         shape_ = []
         trend_ = []
-        mle_ = []
         c2st_ = []
         for i in range(num_runs):
             print_with_bar(f"GENERAL Evaluation Run {i}")
@@ -350,7 +349,6 @@ class Trainer:
             print(f"Results of Run {i} are: \n{out_metrics}")
             shape_.append(out_metrics["density/Shape"])
             trend_.append(out_metrics["density/Trend"])
-            mle_.append(out_metrics["mle"])
             c2st_.append(out_metrics["c2st"])
             # Save samples for quality evaluation
             save_path = os.path.join(save_dir, "all_samples")
@@ -360,7 +358,6 @@ class Trainer:
 
         shape_ = np.array(shape_)
         trend_ = np.array(trend_)
-        mle_ = np.array(mle_)
         c2st_ = np.array(c2st_)
 
         shape_error = (1 - shape_) * 100
@@ -371,7 +368,6 @@ class Trainer:
             {
                 "shape": shape_error,
                 "trend": trend_error,
-                "mle": mle_,
                 "c2st": c2st_percent,
             }
         )
@@ -382,7 +378,6 @@ class Trainer:
         avg_std.index = [
             "shape",
             "trend",
-            "mle",
             "c2st",
         ]
 

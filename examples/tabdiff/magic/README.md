@@ -62,7 +62,7 @@ The run seeds Python, NumPy, and PyTorch with seed 0, enables strict determinist
 
 ## Scoring
 
-`--score alpha` reports naive alpha precision, beta coverage, and authenticity. The synthetic table is compared with the same number of random real training rows. `AlphaPrecision(naive_only=True)` runs the full underlying evaluator and filters the returned metrics. It does not skip the representation-model computation. TabMetrics (density, MLE, C2ST) are not part of this example.
+`--score alpha` reports naive alpha precision, beta coverage, and authenticity. The synthetic table is compared with the same number of random real training rows. `AlphaPrecision(naive_only=True)` runs the full underlying evaluator and filters the returned metrics. It does not skip the representation-model computation. TabMetrics (density, C2ST) are not part of this example.
 
 ## Working directories and safety
 

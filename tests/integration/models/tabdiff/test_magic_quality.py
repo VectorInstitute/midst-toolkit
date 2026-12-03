@@ -17,7 +17,7 @@ be set before the process starts; the local runner exports both.
 Set ``TABDIFF_MAGIC_ARTIFACT_DIR`` to keep the run. The runner points it at
 ``tests/integration/models/tabdiff/.magic``. That directory receives the processed
 table, the checkpoints TabDiff evaluates, the scored sample, the MIDST
-alpha-precision file, and TabDiff's density, MLE, and C2ST scores.
+alpha-precision file, and TabDiff's density and C2ST scores.
 The plain pytest case leaves the variable unset and still uses a temporary directory.
 
 TD-B5 harness pins live in unmarked tests below. They exercise helpers with small
@@ -218,7 +218,7 @@ def _assert_required_quality_outputs(scores: dict[str, Any]) -> None:
 
 
 def _assert_required_tabdiff_outputs(scores: dict[str, Any]) -> None:
-    for key in ("density", "mle", "c2st"):
+    for key in ("density", "c2st"):
         if key not in scores:
             raise AssertionError(f"missing required TabDiff metric {key}")
     # Presence is the hard requirement; nested finiteness is checked for scalar leaves.
@@ -346,7 +346,7 @@ def _tabdiff_metrics(
         None,
         info,
         device,
-        ["density", "mle", "c2st"],
+        ["density", "c2st"],
     )
     scores, extras = metrics.evaluate(samples)
     printable = {key: to_jsonable(value) for key, value in scores.items()}
@@ -444,8 +444,8 @@ def test_default_magic_plan_is_short_budget_without_expensive_metrics() -> None:
         }
 
     def tabdiff_fn(frame: pd.DataFrame) -> tuple[dict, dict]:
-        expensive_calls.append("density/mle/c2st")
-        return {"density": 1.0, "mle": 1.0, "c2st": 1.0}, {}
+        expensive_calls.append("density/c2st")
+        return {"density": 1.0, "c2st": 1.0}, {}
 
     # Keep the env-derived budget above; use a one-row fake only for orchestration.
     fake_plan = dict(plan)
@@ -485,7 +485,7 @@ def test_artifact_missing_best_ema_fails_before_sampling(tmp_path: Path) -> None
                 "delta_precision_alpha_naive": 0.5,
                 "delta_coverage_beta_naive": 0.5,
             },
-            tabdiff_metrics_fn=lambda frame: ({"density": 1.0, "mle": 1.0, "c2st": 1.0}, {}),
+            tabdiff_metrics_fn=lambda frame: ({"density": 1.0, "c2st": 1.0}, {}),
             eval_dir=tmp_path / "eval",
         )
 
@@ -587,7 +587,7 @@ def test_artifact_scoring_uses_reloaded_samples_csv(tmp_path: Path) -> None:
         numeric = frame.iloc[:, NUM_COL_IDX].to_numpy(dtype=float)
         if not np.isfinite(numeric).all():
             raise ValueError("nonfinite numeric sample values")
-        return {"density": 0.1, "mle": 0.2, "c2st": 0.3}, {"detail": {"ok": True}}
+        return {"density": 0.1, "c2st": 0.3}, {"detail": {"ok": True}}
 
     with pytest.raises(ValueError, match="nonfinite"):
         quality_fn(good)

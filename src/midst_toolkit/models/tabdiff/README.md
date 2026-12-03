@@ -82,7 +82,7 @@ Then, create <NAME_OF_YOUR_DATASET>.json in [./data/Info](./data/Info). Write th
     "column_names": null,
     "num_col_idx": [LIST],  # list of indices of numerical columns
     "cat_col_idx": [LIST],  # list of indices of categorical columns
-    "target_col_idx": [list], # list of indices of the target columns (for MLE)
+    "target_col_idx": [list], # list of indices of the target columns
     "file_type": "csv",
     "data_path": "data/<NAME_OF_YOUR_DATASET>/<NAME_OF_YOUR_DATASET>.csv"
     "test_path": null,
@@ -90,7 +90,7 @@ Then, create <NAME_OF_YOUR_DATASET>.json in [./data/Info](./data/Info). Write th
 ```
 
 ### Important Notes When Creating the Info File
-- The MLE evaluation and the imputation task (see later sections for details) assume that one column of your data is the regression or classification target. To enable these tasks, you will need to specify `target_col_idx`. If you don't need to evalute MLE, you can comment out the following line: https://github.com/MinkaiXu/TabDiff/blob/0c4fc3bbfa19046d36c5dce64628df52d5c73d15/tabdiff/main.py#L152
+- The imputation task (see later sections for details) assumes that one column of your data is the regression or classification target. To enable it, you will need to specify `target_col_idx`.
 - The fields `target_col_idx`, `num_col_idx` and `cat_col_idx` must be multually exclusive—no column should appear in more than one of these lists.
 - Set the task_type to "regression" if the target column is numerical, or "binclass" if it is categorical.
 
@@ -115,14 +115,14 @@ To disable the learnable noise schedules, add the ```--non_learnable_schedule```
 
 To specify your own experiment name, which will be used for logging and saving files, add ```--exp_name <your experiment name>```. This flag overwrites the default experiment name (learnable_schedule/non_learnable_schedule), so, similar to ```--non_learnable_schedule```, once added to training, you need to add it to all following commands as well.
 
-## Sampling and Evaluating TabDiff (Density, MLE, C2ST)
+## Sampling and Evaluating TabDiff (Density, C2ST)
 
 To sample synthetic tables from trained TabDiff models and evaluate them, run
 ```
 python main.py --dataname <NAME_OF_DATASET> --mode test --report --no_wandb
 ```
 
-This will sample 20 synthetic tables randomly. Meanwhile, it will evaluate the density, mle, and c2st scores for each sample and report their average and standard deviation. The results will be printed out in the terminal, and the samples and detailed evaluation results will be placed in ./eval/report_runs/<EXP_NAME>/<NAME_OF_DATASET>/.
+This will sample 20 synthetic tables randomly. Meanwhile, it will evaluate the density and c2st scores for each sample and report their average and standard deviation. The results will be printed out in the terminal, and the samples and detailed evaluation results will be placed in ./eval/report_runs/<EXP_NAME>/<NAME_OF_DATASET>/.
 
 ## Evaluating Data Privacy (DCR score)
 To evalute the privacy metric DCR score, you first need to retrain all the models, as the metric requires an equal split between the training and testing data (our initial splits employ a 90/10 ratio). To retrain with an equal split, run the training command but append `_dcr` to ```<NAME_OF_DATASET>```

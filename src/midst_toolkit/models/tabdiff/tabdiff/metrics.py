@@ -3,7 +3,6 @@ import numpy as np
 import torch
 import pandas as pd
 # Metrics
-from eval.mle.mle import get_evaluator
 from sdmetrics.reports.single_table import QualityReport, DiagnosticReport
 from sdmetrics.single_table import LogisticDetection
 from sklearn.preprocessing import OneHotEncoder
@@ -77,52 +76,6 @@ class TabMetrics(object):
         out_extras = {
             "shapes": shape_details,
             "trends": trend_details
-        }
-        return out_metrics, out_extras
-
-    def evaluate_mle(self, syn_data):
-        train = syn_data.to_numpy()
-        test = pd.read_csv(self.test_data_path).to_numpy()
-        val = pd.read_csv(self.val_data_path).to_numpy() if self.val_data_path else None
-
-        info = deepcopy(self.info)
-
-        task_type = info['task_type']
-
-        evaluator = get_evaluator(task_type)
-
-        if task_type == 'regression':
-            best_r2_scores, best_rmse_scores = evaluator(train, test, info, val=val)
-
-            overall_scores = {}
-            for score_name in ['best_r2_scores', 'best_rmse_scores']:
-                overall_scores[score_name] = {}
-
-                scores = eval(score_name)
-                for method in scores:
-                    name = method['name']
-                    method.pop('name')
-                    overall_scores[score_name][name] = method
-
-        else:
-            best_f1_scores, best_weighted_scores, best_auroc_scores, best_acc_scores, best_avg_scores = evaluator(train, test, info, val=val)
-
-            overall_scores = {}
-            for score_name in ['best_f1_scores', 'best_weighted_scores', 'best_auroc_scores', 'best_acc_scores', 'best_avg_scores']:
-                overall_scores[score_name] = {}
-
-                scores = eval(score_name)
-                for method in scores:
-                    name = method['name']
-                    method.pop('name')
-                    overall_scores[score_name][name] = method
-
-        mle_score = overall_scores['best_rmse_scores']['XGBRegressor']['RMSE'] if task_type == 'regression' else overall_scores['best_auroc_scores']['XGBClassifier']['roc_auc']
-        out_metrics = {
-            "mle": mle_score,
-        }
-        out_extras = {
-            "mle": overall_scores,
         }
         return out_metrics, out_extras
 

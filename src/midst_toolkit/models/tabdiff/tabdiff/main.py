@@ -188,12 +188,6 @@ def main(args):
     ## Load Metrics
     real_data_path = f"synthetic/{dataname}/real.csv"
     test_data_path = f"synthetic/{dataname}/test.csv"
-    val_data_path = f"synthetic/{dataname}/val.csv"
-    if not os.path.exists(val_data_path):
-        print(
-            f"{args.dataname} does not have its validation set. During MLE evaluation, a validation set will be splitted from the training set!"
-        )
-        val_data_path = None
     if args.mode == "train":
         metric_list = ["density"]
     elif is_dcr:
@@ -201,10 +195,9 @@ def main(args):
     else:
         metric_list = [
             "density",
-            "mle",
             "c2st",
         ]
-    metrics = TabMetrics(real_data_path, test_data_path, val_data_path, info, device, metric_list=metric_list)
+    metrics = TabMetrics(real_data_path, test_data_path, None, info, device, metric_list=metric_list)
 
     ## Load the module and models
     raw_config["unimodmlp_params"]["d_numerical"] = d_numerical
