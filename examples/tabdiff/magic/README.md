@@ -58,7 +58,7 @@ Selection uses training loss, not held-out validation. For each block, the raw s
 
 ## Determinism
 
-The run seeds Python, NumPy, and PyTorch with seed 0, enables strict deterministic algorithms, and uses a seeded data loader. On one node, repeated golden runs produced bitwise-identical results. Results from different CPU instruction sets (AVX-512 vs AVX2) can differ slightly, which the golden tests in `tests/integration/models/tabdiff` account for.
+The run seeds Python, NumPy, and PyTorch with seed 0, enables strict deterministic algorithms, and uses a seeded data loader. Three smoke runs on one Intel Xeon Gold 6248 node (two in one checkout, one in a fresh clone) wrote byte-identical `samples.csv` files. Results on a different CPU instruction set are not bitwise identical. Training with forced AVX2 reaches slightly different weights than the AVX-512 node that produced the stored goldens. The golden tests in `tests/integration/models/tabdiff` allow for this: losses within 0.1% (plus 1e-4), and sample columns within 2.5% (plus 0.1). Category codes must match exactly. With forced AVX2, the largest sample difference measured on the Berka fixture needs a relative tolerance of about 2.1%.
 
 ## Scoring
 
@@ -80,10 +80,10 @@ The example imports the vendored `tabdiff`, `src`, `utils_train`, and `process_d
 pytest tests/unit/models/tabdiff/test_magic_example.py
 ```
 
-These tests are network-free. They check constants against the integration harness, budget defaults, deterministic settings, epoch records, block-best selection, bundle round trips, invalid-latent rejection, output refusal, configuration overrides, and import origins in fresh processes.
+These tests are network-free. They check the shared constants and the Info record directly, budget defaults, deterministic settings, epoch records, block-best selection, bundle round trips, invalid-latent rejection, output refusal, configuration overrides, and import origins in fresh processes.
 
 ## Limits
 
 - No held-out validation and no optimizer or RNG state in saved bundles.
 - The verification profile is a flow check, not a quality result.
-- The example duplicates the training and sampling logic of the integration harness rather than sharing it. Shared logic would require a production code change.
+- The download, Info record, dataset preparation, model and trainer construction, seeding, bundle format, invalid-latent guard, sample-frame checks, and alpha-precision scoring come from `midst_toolkit.models.tabdiff.workflow`. The integration harnesses call the same functions. The example adds its run budget, block-best checkpoint selection, logging, and output layout.

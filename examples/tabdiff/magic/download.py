@@ -1,6 +1,6 @@
 """Fetch the UCI Magic gamma telescope table used by the TabDiff Magic example.
 
-The archive has no header row. The Info template in ``info/magic.json`` sets
+The archive has no header row. ``magic_info`` in the shared TabDiff workflow sets
 ``header`` to null so that all 19,020 observations are kept.
 
 Run from the repository root:
@@ -11,30 +11,9 @@ Run from the repository root:
 from __future__ import annotations
 
 import argparse
-import zipfile
 from pathlib import Path
-from urllib import request
 
-
-MAGIC_URL = "https://archive.ics.uci.edu/static/public/159/magic+gamma+telescope.zip"
-MAGIC_MEMBER = "magic04.data"
-
-
-def fetch_magic(dest_dir: Path) -> Path:
-    """Download and extract ``magic04.data`` into ``dest_dir`` and return its path.
-
-    An existing extracted file is reused without a network request.
-    """
-    dest_dir = dest_dir.expanduser().resolve()
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    data_path = dest_dir / MAGIC_MEMBER
-    if data_path.is_file():
-        return data_path
-    zip_path = dest_dir / "magic.zip"
-    request.urlretrieve(MAGIC_URL, zip_path)
-    with zipfile.ZipFile(zip_path) as archive:
-        archive.extract(MAGIC_MEMBER, dest_dir)
-    return data_path
+from midst_toolkit.models.tabdiff.workflow import fetch_magic
 
 
 def main(argv: list[str] | None = None) -> int:

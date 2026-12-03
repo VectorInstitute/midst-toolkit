@@ -22,8 +22,8 @@ def test_public_utils_symbols_and_compatibility_aliases(tabdiff_dir: Path) -> No
     assert utils_train.update_ema is public_utils.update_ema
 
 
-def test_public_utils_import_without_path_helper() -> None:
-    """Fresh process: public utils imports without path_helper / vendored sys.path."""
+def test_public_utils_import_without_vendored_sys_path() -> None:
+    """Fresh process: public utils imports without vendored sys.path."""
     script = textwrap.dedent(
         """
         import midst_toolkit.models.tabdiff.utils as utils

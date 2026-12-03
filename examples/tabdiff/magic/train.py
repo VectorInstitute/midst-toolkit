@@ -30,42 +30,38 @@ from typing import Any, Callable, Mapping
 # CUBLAS needs this before the first cuBLAS call, so it is set before torch is imported.
 os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 
-import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import torch  # noqa: E402
-from torch.utils.data import DataLoader  # noqa: E402
 
-from examples.tabdiff.magic.download import fetch_magic  # noqa: E402
-from midst_toolkit.common.random import set_all_random_seeds  # noqa: E402
+from midst_toolkit.models.tabdiff.workflow import (  # noqa: E402
+    MAGIC_ROWS,
+    SEED,
+    SHIPPED_CONFIG,
+    assert_magic_rows,
+    assert_sample_frame,
+    build_diffusion,
+    build_trainer,
+    capture_bundle,
+    configure_model,
+    fetch_magic,
+    load_bundle,
+    load_shipped_config,
+    load_train_data,
+    magic_info,
+    make_loader,
+    process_table,
+    sample_rejecting_invalid,
+    save_bundle,
+    score_alpha_naive,
+    seed_everything,
+    to_jsonable,
+    write_json,
+)
 
 
 EXAMPLE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = EXAMPLE_DIR.parents[2]
-PACKAGE_DIR = REPO_ROOT / "src" / "midst_toolkit" / "models" / "tabdiff"
-SHIPPED_CONFIG = PACKAGE_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"
-INFO_TEMPLATE = EXAMPLE_DIR / "info" / "magic.json"
 PROTECTED_ROOT = REPO_ROOT / "tests" / "integration" / "models" / "tabdiff" / ".magic"
-# Top-level modules that come from PACKAGE_DIR, not from the repository root.
-VENDORED_MODULES = ("tabdiff", "src", "utils_train", "process_dataset")
-
-MAGIC_ROWS = 19020
-COLUMN_NAMES = [
-    "Length",
-    "Width",
-    "Size",
-    "Conc",
-    "Conc1",
-    "Asym",
-    "M3Long",
-    "M3Trans",
-    "Alpha",
-    "Dist",
-    "class",
-]
-NUM_COL_IDX = list(range(10))
-TARGET_COL_IDX = [10]
-ALLOWED_CLASSES = frozenset({"g", "h"})
-SEED = 0
 SMOKE_EPOCHS = 2
 SMOKE_SAMPLES = 128
 VERIFICATION_EPOCHS = 200
@@ -79,11 +75,6 @@ LOSS_KEYS = (
     "ema_loss/c_loss",
     "ema_loss/total_loss",
 )
-BUNDLE_PARTS = ("denoise_fn", "num_schedule", "cat_schedule")
-
-
-class InvalidLatentSamplesError(RuntimeError):
-    """Raised when sampled latents contain nonfinite rows before the inverse transform."""
 
 
 class ProtectedPathError(ValueError):
@@ -192,88 +183,6 @@ def claim_empty_dir(path: Path) -> Path:
     return path
 
 
-def _module_locations(module: Any) -> list[Path]:
-    file = getattr(module, "__file__", None)
-    if file:
-        return [Path(file).resolve()]
-    return [Path(entry).resolve() for entry in getattr(module, "__path__", [])]
-
-
-def _is_under(module: Any, root: Path) -> bool:
-    locations = _module_locations(module)
-    return bool(locations) and all(root in location.parents for location in locations)
-
-
-def activate_package_imports() -> None:
-    """Import the vendored TabDiff modules from ``PACKAGE_DIR`` and verify where they came from.
-
-    Changing ``sys.path`` does not replace a module that is already cached. If a vendored
-    name is already loaded from another location, this raises ``RuntimeError``.
-    """
-    for name in VENDORED_MODULES:
-        loaded = sys.modules.get(name)
-        if loaded is not None and not _is_under(loaded, PACKAGE_DIR):
-            raise RuntimeError(
-                f"module {name!r} is already loaded from {_module_locations(loaded)}; run the example in a fresh process"
-            )
-    package = str(PACKAGE_DIR)
-    if package not in sys.path:
-        sys.path.insert(0, package)
-    import process_dataset  # noqa: F401, PLC0415
-    import tabdiff.trainer  # noqa: F401, PLC0415
-    import utils_train  # noqa: F401, PLC0415
-
-    import src  # noqa: F401, PLC0415
-
-    for name in VENDORED_MODULES:
-        module = sys.modules[name]
-        if not _is_under(module, PACKAGE_DIR):
-            raise RuntimeError(f"module {name!r} resolved to {_module_locations(module)}, not under {PACKAGE_DIR}")
-
-
-def seed_everything(seed: int) -> None:
-    """Seed Python, NumPy, and PyTorch. Require strict deterministic kernels."""
-    set_all_random_seeds(seed, use_deterministic_torch_algos=True, disable_torch_benchmarking=True)
-    torch.use_deterministic_algorithms(True, warn_only=False)
-    torch.backends.cudnn.deterministic = True
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-
-
-def prepare_dataset(work_dir: Path, raw_path: Path) -> tuple[Path, dict]:
-    """Write the Magic Info file under ``work_dir`` and run ``process_data`` from there.
-
-    ``process_data`` resolves ``data/Info`` and its outputs relative to the working directory,
-    so the directory is changed only for that call and restored afterwards.
-    """
-    info_dir = work_dir / "data" / "Info"
-    info_dir.mkdir(parents=True, exist_ok=True)
-    # process_data writes .npy and .csv outputs into data/<name> without creating it.
-    (work_dir / "data" / "magic").mkdir(parents=True, exist_ok=True)
-    info = json.loads(INFO_TEMPLATE.read_text())
-    info["data_path"] = str(raw_path)
-    (info_dir / "magic.json").write_text(json.dumps(info, indent=2) + "\n")
-    activate_package_imports()
-    import process_dataset  # noqa: PLC0415
-
-    previous = Path.cwd()
-    os.chdir(work_dir)
-    try:
-        process_dataset.process_data("magic")
-    finally:
-        os.chdir(previous)
-    processed = work_dir / "data" / "magic"
-    written = json.loads((processed / "info.json").read_text())
-    return processed, written
-
-
-def check_row_count(processed: Path) -> None:
-    """Require all 19,020 Magic rows across train and test splits."""
-    rows = len(pd.read_csv(processed / "train.csv")) + len(pd.read_csv(processed / "test.csv"))
-    if rows != MAGIC_ROWS:
-        raise RuntimeError(f"expected {MAGIC_ROWS} Magic rows, found {rows}")
-
-
 def apply_run_overrides(raw_config: dict, plan: RunPlan) -> dict:
     """Return a copy of the shipped config with this run's real budget.
 
@@ -283,15 +192,6 @@ def apply_run_overrides(raw_config: dict, plan: RunPlan) -> dict:
     config = copy.deepcopy(raw_config)
     config["train"]["main"]["steps"] = plan.epochs
     config["train"]["main"]["check_val_every"] = plan.epochs + 1
-    return config
-
-
-def apply_model_overrides(config: dict, *, d_numerical: int, categories: Any) -> dict:
-    """Set data-dependent model dimensions and the per-column learnable schedules."""
-    config["unimodmlp_params"]["d_numerical"] = d_numerical
-    config["unimodmlp_params"]["categories"] = (np.asarray(categories) + 1).tolist()
-    config["diffusion_params"]["scheduler"] = "power_mean_per_column"
-    config["diffusion_params"]["cat_scheduler"] = "log_linear_per_column"
     return config
 
 
@@ -388,138 +288,6 @@ def verify_checkpoints(epoch_rows: list[dict], entries: list[dict], interval: in
         raise RuntimeError("checkpoint index does not match block-best selections from the epoch records")
 
 
-def capture_bundle(denoise_fn: Any, num_schedule: Any, cat_schedule: Any) -> dict:
-    """Copy the denoiser and both noise schedules to CPU and require finite tensors."""
-    modules = {"denoise_fn": denoise_fn, "num_schedule": num_schedule, "cat_schedule": cat_schedule}
-    bundle = {
-        name: {key: value.detach().cpu().clone() for key, value in module.state_dict().items()}
-        for name, module in modules.items()
-    }
-    assert_finite_bundle(bundle)
-    return bundle
-
-
-def assert_finite_bundle(bundle: dict) -> None:
-    """Require all three parts and finite tensors in each."""
-    if set(bundle) != set(BUNDLE_PARTS):
-        raise RuntimeError(f"bundle parts {sorted(bundle)} do not match {sorted(BUNDLE_PARTS)}")
-    for part, state in bundle.items():
-        for key, value in state.items():
-            if not bool(torch.isfinite(value).all()):
-                raise RuntimeError(f"non-finite tensor {part}.{key}")
-
-
-def save_bundle(path: Path, bundle: dict) -> None:
-    """Write a finite bundle to ``path``."""
-    assert_finite_bundle(bundle)
-    torch.save(bundle, path)
-
-
-def load_bundle(diffusion: Any, path: Path, device: torch.device) -> None:
-    """Load a bundle into the live denoiser and both noise schedules, then check the tensors."""
-    bundle = torch.load(path, map_location=device, weights_only=True)
-    assert_finite_bundle(bundle)
-    diffusion._denoise_fn.load_state_dict(bundle["denoise_fn"])
-    diffusion.num_schedule.load_state_dict(bundle["num_schedule"])
-    diffusion.cat_schedule.load_state_dict(bundle["cat_schedule"])
-
-
-def reject_invalid_latents(sample: torch.Tensor) -> None:
-    """Fail before the inverse transform if any latent row has a nonfinite value."""
-    if sample.ndim != 2:
-        raise InvalidLatentSamplesError(f"expected a 2D latent sample tensor, got shape {tuple(sample.shape)}")
-    bad = torch.any(~torch.isfinite(sample), dim=1)
-    if bool(bad.any()):
-        indices = torch.nonzero(bad, as_tuple=False).flatten().tolist()
-        raise InvalidLatentSamplesError(
-            f"refusing to inverse-transform {len(indices)} invalid latent row(s) at indices {indices}"
-        )
-
-
-def sample_rejecting_invalid(trainer: Any, num_samples: int) -> pd.DataFrame:
-    """Sample through the trainer, checking each latent batch before the inverse transform."""
-    diffusion = trainer.diffusion
-    original = diffusion.sample_all
-
-    def guarded_sample_all(*args: Any, **kwargs: Any) -> torch.Tensor:
-        sample = original(*args, **kwargs)
-        reject_invalid_latents(sample)
-        return sample
-
-    diffusion.sample_all = guarded_sample_all
-    try:
-        return trainer.sample_synthetic(num_samples, keep_nan_samples=True, ema=False)
-    finally:
-        diffusion.sample_all = original
-
-
-def assert_sample_frame(samples: pd.DataFrame, num_samples: int) -> None:
-    """Require the expected columns, row count, finite numeric values, and valid class labels."""
-    if list(samples.columns) != COLUMN_NAMES:
-        raise RuntimeError(f"sample columns {list(samples.columns)} do not match {COLUMN_NAMES}")
-    if len(samples) != num_samples:
-        raise RuntimeError(f"expected {num_samples} sample rows, got {len(samples)}")
-    if samples.isna().any().any():
-        raise RuntimeError("synthetic sample frame contains NaN cells")
-    numeric = samples.iloc[:, NUM_COL_IDX].to_numpy(dtype=float)
-    if not np.isfinite(numeric).all():
-        raise RuntimeError("synthetic sample frame contains non-finite numeric values")
-    classes = set(samples["class"].astype(str))
-    if not classes <= ALLOWED_CLASSES:
-        raise RuntimeError(f"unexpected class labels {sorted(classes - ALLOWED_CLASSES)}")
-
-
-def score_alpha_naive(real_train: pd.DataFrame, synthetic: pd.DataFrame) -> dict[str, float]:
-    """Naive alpha precision, beta coverage, and authenticity on aligned tables.
-
-    The synthetic table is compared with the same number of random real training rows.
-    ``AlphaPrecision(naive_only=True)`` runs the full underlying evaluator and filters the
-    returned metrics. It does not skip the representation-model computation.
-    """
-    from sklearn.preprocessing import OneHotEncoder  # noqa: PLC0415
-
-    from midst_toolkit.evaluation.quality.alpha_precision import AlphaPrecision  # noqa: PLC0415
-
-    count = min(len(real_train), len(synthetic))
-    real = real_train.sample(n=count, random_state=SEED).reset_index(drop=True)
-    synth = synthetic.iloc[:count].reset_index(drop=True)
-    encoder = OneHotEncoder(sparse_output=False)
-    real_cat = encoder.fit_transform(real.iloc[:, TARGET_COL_IDX].astype(str))
-    synth_cat = encoder.transform(synth.iloc[:, TARGET_COL_IDX].astype(str))
-    real_frame = pd.DataFrame(np.hstack([real.iloc[:, NUM_COL_IDX].to_numpy(dtype=float), real_cat]))
-    synth_frame = pd.DataFrame(np.hstack([synth.iloc[:, NUM_COL_IDX].to_numpy(dtype=float), synth_cat]))
-    scores = AlphaPrecision(naive_only=True).compute(real_frame, synth_frame)
-    return {str(key): float(value) for key, value in scores.items()}
-
-
-def to_jsonable(value: Any) -> Any:
-    """Convert NumPy, torch, and Path values to plain JSON types."""
-    if isinstance(value, dict):
-        return {str(key): to_jsonable(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [to_jsonable(item) for item in value]
-    if isinstance(value, np.generic):
-        return value.item()
-    if isinstance(value, torch.Tensor):
-        return value.detach().cpu().tolist()
-    if isinstance(value, (Path, torch.device)):
-        return str(value)
-    return value
-
-
-def write_json(path: Path, value: Any) -> None:
-    """Write ``value`` as JSON. NaN and infinity are rejected."""
-    path.write_text(json.dumps(to_jsonable(value), indent=2, allow_nan=False) + "\n")
-
-
-def _to_python(value: Any) -> Any:
-    if isinstance(value, np.generic):
-        return value.item()
-    if isinstance(value, torch.Tensor):
-        return value.detach().cpu().item() if value.numel() == 1 else value.detach().cpu().tolist()
-    return value
-
-
 class RunLogger:
     """Trainer logger. Keeps every record and writes block-best checkpoints when enabled."""
 
@@ -549,7 +317,7 @@ class RunLogger:
 
     def log(self, data: dict[str, Any]) -> None:
         """Store one trainer record and, for epoch records, update checkpoint selection."""
-        record = {key: _to_python(value) for key, value in data.items()}
+        record = {key: to_jsonable(value) for key, value in data.items()}
         if "epoch" not in record:
             self.records.append(record)
             return
@@ -614,13 +382,6 @@ class RunLogger:
         write_json(self._result_dir / "checkpoint_index.json", self.checkpoints)
 
 
-class _MetricsStub:
-    """Holds the table info that sampling reads. Replaces the evaluation object."""
-
-    def __init__(self, info: dict) -> None:
-        self.info = info
-
-
 def _record_ema_losses(trainer: Any) -> None:
     """Keep the EMA losses that ``run_loop`` computes, so the logger can read them."""
     original = trainer.compute_loss
@@ -677,43 +438,25 @@ def build_effective_config(
 
 def _train(
     plan: RunPlan, work: Path, output: Path
-) -> tuple[Any, Any, Any, RunLogger, torch.device, dict, pd.DataFrame]:
+) -> tuple[Any, Any, pd.DataFrame, RunLogger, torch.device, dict, Path]:
     """Prepare data, build the model, and run the training loop. Return the live objects for sampling."""
     ckpt_dir = claim_empty_dir(output / "ckpt")
     result_dir = claim_empty_dir(output / "result")
     raw_path = fetch_magic(work / "download")
-    processed, info = prepare_dataset(work, raw_path)
-    check_row_count(processed)
+    processed = process_table(work, "magic", magic_info(raw_path))
+    info = json.loads((processed / "info.json").read_text())
+    assert_magic_rows(processed)
     real_train = pd.read_csv(processed / "train.csv")
-
-    from tabdiff.trainer import Trainer  # noqa: PLC0415
-    from utils_train import TabDiffDataset  # noqa: PLC0415
-
-    from midst_toolkit.models.tabdiff.config import load_config  # noqa: PLC0415
-    from midst_toolkit.models.tabdiff.model import Model, UnifiedCtimeDiffusion, UniModMLP  # noqa: PLC0415
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     seed_everything(plan.seed)
-    dataset = TabDiffDataset(
-        "magic", str(processed), info, y_only=False, isTrain=True, dequant_dist="none", int_dequant_factor=0
-    )
-    shipped = load_config(str(SHIPPED_CONFIG))
+    dataset = load_train_data("magic", processed, info)
+    shipped = load_shipped_config()
     shipped_steps = int(shipped["train"]["main"]["steps"])
-    config = apply_model_overrides(
-        apply_run_overrides(shipped, plan), d_numerical=dataset.d_numerical, categories=dataset.categories
-    )
+    config = configure_model(apply_run_overrides(shipped, plan), dataset)
     batch_size = int(config["train"]["main"]["batch_size"])
-    generator = torch.Generator().manual_seed(plan.seed)
-    loader = DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=0, generator=generator)
-    model = Model(UniModMLP(**config["unimodmlp_params"]), **config["diffusion_params"]["edm_params"]).to(device)
-    diffusion = UnifiedCtimeDiffusion(
-        num_classes=dataset.categories,
-        num_numerical_features=dataset.d_numerical,
-        denoise_fn=model,
-        y_only_model=None,
-        **config["diffusion_params"],
-        device=device,
-    ).to(device)
+    loader = make_loader(dataset, batch_size, plan.seed)
+    diffusion = build_diffusion(config, dataset, device)
 
     write_json(
         result_dir / "effective_config.json",
@@ -739,21 +482,18 @@ def _train(
         result_dir=result_dir,
         output_dir=output,
     )
-    trainer = Trainer(
+    trainer = build_trainer(
         diffusion,
         loader,
         dataset,
-        dataset,
-        _MetricsStub(info),
+        info,
         logger,
-        **config["train"]["main"],
-        sample_batch_size=min(plan.samples, batch_size),
-        num_samples_to_generate=plan.samples,
-        model_save_path=str(ckpt_dir),
-        result_save_path=str(result_dir),
+        config["train"]["main"],
         device=device,
-        ckpt_path=None,
-        y_only=False,
+        ckpt_dir=ckpt_dir,
+        result_dir=result_dir,
+        num_samples=plan.samples,
+        sample_batch_size=min(plan.samples, batch_size),
     )
     logger.trainer = trainer
     _record_ema_losses(trainer)

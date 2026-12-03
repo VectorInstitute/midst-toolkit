@@ -32,50 +32,48 @@ import os
 import pickle
 import shutil
 import time
-import zipfile
 from pathlib import Path
 from typing import Any, Callable
-from urllib import request
 
 import numpy as np
 import pandas as pd
 import pytest
 import torch
-from sklearn.preprocessing import OneHotEncoder
-from torch.utils.data import DataLoader
 
-from midst_toolkit.common.random import set_all_random_seeds
-from midst_toolkit.evaluation.quality.alpha_precision import AlphaPrecision
-from tests.integration.models.tabdiff.golden_runner import RecordingLogger, _NoMetrics
-from tests.integration.models.tabdiff.path_helper import load_implementation
+from midst_toolkit.models.tabdiff.workflow import (
+    COLUMN_NAMES,
+    NUM_COL_IDX,
+    SEED,
+    InvalidLatentSamplesError,
+    activate_package_imports,
+    align_tables,
+    assert_magic_rows,
+    assert_sample_frame,
+    build_diffusion,
+    build_trainer,
+    configure_model,
+    fetch_magic,
+    load_bundle,
+    load_shipped_config,
+    load_train_data,
+    magic_info,
+    make_loader,
+    process_table,
+    reject_invalid_latents,
+    sample_rejecting_invalid,
+    score_alpha_naive,
+    seed_everything,
+    to_jsonable,
+    write_json,
+)
+from tests.integration.models.tabdiff.golden_runner import RecordingLogger
 
 
-MAGIC_URL = "https://archive.ics.uci.edu/static/public/159/magic+gamma+telescope.zip"
-COLUMN_NAMES = [
-    "Length",
-    "Width",
-    "Size",
-    "Conc",
-    "Conc1",
-    "Asym",
-    "M3Long",
-    "M3Trans",
-    "Alpha",
-    "Dist",
-    "class",
-]
-NUM_COL_IDX = list(range(10))
-TARGET_COL_IDX = [10]
-SEED = 0
 DEFAULT_EPOCHS = 2
 DEFAULT_SAMPLES = 128
 HARNESS_DIR = Path(__file__).resolve().parent
 PROTECTED_MAGIC_ROOT = HARNESS_DIR / ".magic"
 PROTECTED_MAGIC_RUNS = (PROTECTED_MAGIC_ROOT / "run1", PROTECTED_MAGIC_ROOT / "run2")
-
-
-class InvalidLatentSamplesError(RuntimeError):
-    """Raised when pre-inverse samples contain nonfinite or sanitized-invalid rows."""
 
 
 class ProtectedArtifactPathError(RuntimeError):
@@ -122,11 +120,7 @@ def _magic_run_plan(
     artifact_dir: Path | None | object = ...,
 ) -> dict[str, Any]:
     """Resolve the short-default vs artifact plan without starting training."""
-    resolved_artifact: Path | None
-    if artifact_dir is ...:
-        resolved_artifact = _artifact_dir()
-    else:
-        resolved_artifact = artifact_dir  # type: ignore[assignment]
+    resolved_artifact = _artifact_dir() if artifact_dir is ... else artifact_dir  # type: ignore[assignment]
     resolved_epochs = _epoch_budget() if epochs is None else epochs
     resolved_samples = _sample_budget() if num_samples is None else num_samples
     return {
@@ -161,73 +155,6 @@ class _TrackingLogger(RecordingLogger):
         )
 
 
-def _seed(seed: int) -> None:
-    """Fix Python, NumPy, and PyTorch RNGs and require strict deterministic kernels."""
-    os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
-    # Permissive helper first (warn_only=True); harness then forces strict mode.
-    set_all_random_seeds(seed, use_deterministic_torch_algos=True, disable_torch_benchmarking=True)
-    # Strict mode matches the TabDiff golden runner: a nondeterministic kernel fails the run.
-    torch.use_deterministic_algorithms(True, warn_only=False)
-    torch.backends.cudnn.deterministic = True
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-
-
-def _download_magic(dest: Path) -> Path:
-    dest.mkdir(parents=True, exist_ok=True)
-    data_path = dest / "magic04.data"
-    if data_path.is_file():
-        return data_path
-    zip_path = dest / "magic.zip"
-    request.urlretrieve(MAGIC_URL, zip_path)
-    with zipfile.ZipFile(zip_path) as archive:
-        archive.extract("magic04.data", dest)
-    return data_path
-
-
-def _preprocess(work_dir: Path, raw_data: Path) -> tuple[Path, dict]:
-    load_implementation()
-    import process_dataset
-
-    info_dir = work_dir / "data" / "Info"
-    data_dir = work_dir / "data" / "magic"
-    info_dir.mkdir(parents=True)
-    data_dir.mkdir(parents=True)
-    info = {
-        "name": "magic",
-        "task_type": "binclass",
-        "header": None,
-        "column_names": COLUMN_NAMES,
-        "num_col_idx": NUM_COL_IDX,
-        "cat_col_idx": [],
-        "target_col_idx": TARGET_COL_IDX,
-        "file_type": "csv",
-        "data_path": str(raw_data),
-        "val_path": None,
-        "test_path": None,
-    }
-    with open(info_dir / "magic.json", "w") as file:
-        json.dump(info, file)
-    previous = Path.cwd()
-    os.chdir(work_dir)
-    try:
-        process_dataset.process_data("magic")
-    finally:
-        os.chdir(previous)
-    processed = work_dir / "data" / "magic"
-    with open(processed / "info.json") as file:
-        written = json.load(file)
-    return processed, written
-
-
-def _load_bundle(diffusion, path: Path, device: torch.device) -> None:
-    """Load a TabDiff checkpoint bundle into the live diffusion modules."""
-    state = torch.load(path, map_location=device)
-    diffusion._denoise_fn.load_state_dict(state["denoise_fn"])
-    diffusion.num_schedule.load_state_dict(state["num_schedule"])
-    diffusion.cat_schedule.load_state_dict(state["cat_schedule"])
-
-
 def _select_eval_checkpoint(ckpt_dir: Path, *, require_best_ema: bool) -> Path | None:
     """Pick ``best_ema_model_*.pt``; artifact runs must have exactly one."""
     eval_checkpoints = sorted(ckpt_dir.glob("best_ema_model_*.pt"))
@@ -242,56 +169,6 @@ def _select_eval_checkpoint(ckpt_dir: Path, *, require_best_ema: bool) -> Path |
             )
         return eval_checkpoints[0]
     return eval_checkpoints[0] if eval_checkpoints else None
-
-
-def _invalid_latent_row_mask(sample: torch.Tensor) -> torch.Tensor:
-    """Mark rows that are nonfinite or sanitized under ``keep_nan_samples=True``.
-
-    ``sample_all`` does ``sample * (~mask_nan)[:, None]``. IEEE/PyTorch leave NaN
-    cells as NaN and zero the finite companions, so ``row.sum() == 0`` is not a
-    reliable detector (NaN sums stay NaN; legitimate all-zero rows would false-hit).
-    """
-    return torch.any(~torch.isfinite(sample), dim=1)
-
-
-def _reject_invalid_latent_samples(sample: torch.Tensor) -> None:
-    """Fail before inverse transforms can conceal invalid-row provenance."""
-    if sample.ndim != 2:
-        raise InvalidLatentSamplesError(f"expected a 2D latent sample tensor, got shape {tuple(sample.shape)}")
-    bad = _invalid_latent_row_mask(sample)
-    if bool(bad.any()):
-        idx = torch.nonzero(bad, as_tuple=False).flatten().tolist()
-        raise InvalidLatentSamplesError(
-            f"refusing to inverse-transform {int(bad.sum())} invalid/sanitized latent row(s) at indices {idx}"
-        )
-
-
-def _sample_synthetic_rejecting_invalid(trainer, num_samples: int):
-    """Sample through Trainer while rejecting bad latents before inverse transforms."""
-    diffusion = trainer.diffusion
-    original = diffusion.sample_all
-
-    def guarded_sample_all(*args, **kwargs):
-        syn = original(*args, **kwargs)
-        _reject_invalid_latent_samples(syn)
-        return syn
-
-    diffusion.sample_all = guarded_sample_all
-    try:
-        return trainer.sample_synthetic(num_samples, keep_nan_samples=True, ema=False)
-    finally:
-        diffusion.sample_all = original
-
-
-def _assert_sample_frame_quality(samples: pd.DataFrame, *, num_samples: int) -> None:
-    assert list(samples.columns) == COLUMN_NAMES
-    assert len(samples) == num_samples
-    if samples.isna().any().any():
-        raise AssertionError("synthetic sample frame contains NaN cells")
-    numeric = samples.iloc[:, NUM_COL_IDX].to_numpy(dtype=float)
-    if not np.isfinite(numeric).all():
-        raise AssertionError("synthetic sample frame contains nonfinite numeric values")
-    assert set(samples["class"].astype(str)) <= {"g", "h"}
 
 
 def _protected_artifact_paths() -> tuple[Path, ...]:
@@ -343,14 +220,6 @@ def _assert_required_tabdiff_outputs(scores: dict[str, Any]) -> None:
     for key in ("density", "mle", "c2st"):
         if key not in scores:
             raise AssertionError(f"missing required TabDiff metric {key}")
-        value = scores[key]
-        if isinstance(value, dict):
-            flat = list(value.values())
-        else:
-            flat = [value]
-        if not flat or any(isinstance(item, (int, float, np.generic)) and not np.isfinite(float(item)) for item in flat):
-            # Nested dicts from TabMetrics are jsonable; require at least a present key.
-            continue
     # Presence is the hard requirement; nested finiteness is checked for scalar leaves.
     for key, value in scores.items():
         if isinstance(value, (int, float, np.generic)) and not np.isfinite(float(value)):
@@ -387,7 +256,7 @@ def _orchestrate_magic_post_train(
             "tabdiff_extras": tabdiff_extras,
             "scored_samples": scored_samples,
         }
-    _assert_sample_frame_quality(samples, num_samples=plan["num_samples"])
+    assert_sample_frame(samples, num_samples=plan["num_samples"])
     quality_scores = quality_fn(samples)
     _assert_required_quality_outputs(quality_scores)
     return {
@@ -407,62 +276,21 @@ def _train_and_sample(
     num_samples: int,
     *,
     keep_eval_checkpoints: bool,
-):
-    load_implementation()
-    from midst_toolkit.models.tabdiff.config import load_config
-    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
-    from tabdiff.trainer import Trainer
-    from utils_train import TabDiffDataset
-
-    impl_dir = load_implementation()
+) -> tuple[pd.DataFrame, list[dict], torch.device, Path | None]:
+    """Train through the shared workflow and sample. Test-only policy: a short budget and stubbed evaluation."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    _seed(SEED)
-    train_data = TabDiffDataset(
-        "magic",
-        str(processed),
-        info,
-        y_only=False,
-        isTrain=True,
-        dequant_dist="none",
-        int_dequant_factor=0,
-    )
-    raw_config = load_config(str(impl_dir / "tabdiff" / "configs" / "tabdiff_configs.toml"))
-    batch_size = int(raw_config["train"]["main"]["batch_size"])
-    batch_generator = torch.Generator()
-    batch_generator.manual_seed(SEED)
-    train_loader = DataLoader(
-        train_data,
-        batch_size=batch_size,
-        shuffle=True,
-        num_workers=0,
-        generator=batch_generator,
-    )
-    d_numerical, categories = train_data.d_numerical, train_data.categories
-
-    raw_config["unimodmlp_params"]["d_numerical"] = d_numerical
-    raw_config["unimodmlp_params"]["categories"] = (categories + 1).tolist()
-    # tabdiff/main.py enables learnable per-column schedules unless asked not to.
-    raw_config["diffusion_params"]["scheduler"] = "power_mean_per_column"
-    raw_config["diffusion_params"]["cat_scheduler"] = "log_linear_per_column"
-
-    backbone = UniModMLP(**raw_config["unimodmlp_params"])
-    model = Model(backbone, **raw_config["diffusion_params"]["edm_params"])
-    model.to(device)
-    diffusion = UnifiedCtimeDiffusion(
-        num_classes=categories,
-        num_numerical_features=d_numerical,
-        denoise_fn=model,
-        y_only_model=None,
-        **raw_config["diffusion_params"],
-        device=device,
-    )
-    diffusion.to(device)
+    seed_everything(SEED)
+    train_data = load_train_data("magic", processed, info)
+    config = configure_model(load_shipped_config(), train_data)
+    batch_size = int(config["train"]["main"]["batch_size"])
+    train_loader = make_loader(train_data, batch_size, SEED)
+    diffusion = build_diffusion(config, train_data, device)
 
     ckpt_dir = work_dir / "ckpt"
     result_dir = work_dir / "result"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     result_dir.mkdir(parents=True, exist_ok=True)
-    train_cfg = dict(raw_config["train"]["main"])
+    train_cfg = dict(config["train"]["main"])
     train_cfg["steps"] = epochs
     # The shipped interval writes model_{epoch}.pt and ema_model_{epoch}.pt at the
     # epochs where TabDiff calls evaluate_generation. best_ema_model_*.pt is the
@@ -474,65 +302,30 @@ def _train_and_sample(
         f"train_start device={device} epochs={epochs} batch_size={batch_size} batches={len(train_loader)}",
         flush=True,
     )
-    trainer = Trainer(
+    trainer = build_trainer(
         diffusion,
         train_loader,
         train_data,
-        train_data,
-        _NoMetrics(info),
+        info,
         logger,
-        **train_cfg,
-        sample_batch_size=min(num_samples, batch_size),
-        num_samples_to_generate=num_samples,
-        model_save_path=str(ckpt_dir),
-        result_save_path=str(result_dir),
+        train_cfg,
         device=device,
-        ckpt_path=None,
-        y_only=False,
+        ckpt_dir=ckpt_dir,
+        result_dir=result_dir,
+        num_samples=num_samples,
+        sample_batch_size=min(num_samples, batch_size),
     )
     trainer.evaluate_generation = lambda **kwargs: ({}, {}, None)  # type: ignore[method-assign]
     with open(ckpt_dir / "config.pkl", "wb") as file:
-        pickle.dump(raw_config, file)
+        pickle.dump(config, file)
     trainer.run_loop()
     # Artifact runs must score best_ema_model_*.pt; missing that bundle fails before sampling.
     eval_checkpoint = _select_eval_checkpoint(ckpt_dir, require_best_ema=keep_eval_checkpoints)
     if eval_checkpoint is not None:
-        _load_bundle(diffusion, eval_checkpoint, device)
-    _seed(SEED)
-    samples = _sample_synthetic_rejecting_invalid(trainer, num_samples)
+        load_bundle(diffusion, eval_checkpoint, device)
+    seed_everything(SEED)
+    samples = sample_rejecting_invalid(trainer, num_samples)
     return samples, logger.records, device, eval_checkpoint
-
-
-def _aligned_tables(real_train: pd.DataFrame, synthetic: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return the real and synthetic tables that the quality score actually compares."""
-    count = min(len(real_train), len(synthetic))
-    real = real_train.sample(n=count, random_state=SEED).reset_index(drop=True)
-    synthetic = synthetic.iloc[:count].reset_index(drop=True)
-    return real, synthetic
-
-
-def _quality(real_train: pd.DataFrame, synthetic: pd.DataFrame) -> dict[str, float]:
-    real, synthetic = _aligned_tables(real_train, synthetic)
-    num_idx = NUM_COL_IDX
-    cat_idx = TARGET_COL_IDX
-    encoder = OneHotEncoder(sparse_output=False)
-    real_cat = encoder.fit_transform(real.iloc[:, cat_idx].astype(str))
-    syn_cat = encoder.transform(synthetic.iloc[:, cat_idx].astype(str))
-    real_frame = pd.DataFrame(np.hstack([real.iloc[:, num_idx].to_numpy(dtype=float), real_cat]))
-    syn_frame = pd.DataFrame(np.hstack([synthetic.iloc[:, num_idx].to_numpy(dtype=float), syn_cat]))
-    return AlphaPrecision(naive_only=True).compute(real_frame, syn_frame)
-
-
-def _jsonable(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {str(key): _jsonable(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_jsonable(item) for item in value]
-    if isinstance(value, np.generic):
-        return value.item()
-    if isinstance(value, float) and not np.isfinite(value):
-        return None
-    return value
 
 
 def _tabdiff_metrics(
@@ -543,7 +336,7 @@ def _tabdiff_metrics(
     device: torch.device,
 ) -> tuple[dict, dict]:
     """Score one synthetic table the way TabDiff ``--mode test`` does, once."""
-    load_implementation()
+    activate_package_imports()
     from tabdiff.metrics import TabMetrics
 
     metrics = TabMetrics(
@@ -555,7 +348,7 @@ def _tabdiff_metrics(
         ["density", "mle", "c2st"],
     )
     scores, extras = metrics.evaluate(samples)
-    printable = {key: _jsonable(value) for key, value in scores.items()}
+    printable = {key: to_jsonable(value) for key, value in scores.items()}
     print(f"tabdiff_metrics={printable}", flush=True)
     return scores, extras
 
@@ -581,32 +374,28 @@ def _write_artifacts(
     real_rows.to_csv(eval_dir / "real_rows.csv", index=False)
     # samples.csv may already exist from the reload-scoring boundary; rewrite for consistency.
     samples.to_csv(eval_dir / "samples.csv", index=False)
-    payload = {
-        "checkpoint": None if eval_checkpoint is None else eval_checkpoint.name,
-        "checkpoint_role": _checkpoint_role(eval_checkpoint),
-        "seed": SEED,
-        "device": str(device),
-        "epochs": epochs,
-        "samples": num_samples,
-        "first_loss": first_loss,
-        "last_loss": last_loss,
-        "scores": {key: float(value) for key, value in scores.items()},
-    }
-    with open(eval_dir / "quality.json", "w") as file:
-        json.dump(payload, file, indent=2)
-        file.write("\n")
+    write_json(
+        eval_dir / "quality.json",
+        {
+            "checkpoint": None if eval_checkpoint is None else eval_checkpoint.name,
+            "checkpoint_role": _checkpoint_role(eval_checkpoint),
+            "seed": SEED,
+            "device": str(device),
+            "epochs": epochs,
+            "samples": num_samples,
+            "first_loss": first_loss,
+            "last_loss": last_loss,
+            "scores": {key: float(value) for key, value in scores.items()},
+        },
+    )
     tabdiff_dir = eval_dir / "tabdiff"
     tabdiff_dir.mkdir(exist_ok=True)
-    with open(tabdiff_dir / "metrics.json", "w") as file:
-        json.dump(_jsonable(tabdiff_scores), file, indent=2)
-        file.write("\n")
+    write_json(tabdiff_dir / "metrics.json", tabdiff_scores)
     for name, extra in tabdiff_extras.items():
         if isinstance(extra, pd.DataFrame):
             extra.to_csv(tabdiff_dir / f"{name}.csv", index=False)
         else:
-            with open(tabdiff_dir / f"{name}.json", "w") as file:
-                json.dump(_jsonable(extra), file, indent=2)
-                file.write("\n")
+            write_json(tabdiff_dir / f"{name}.json", extra)
 
 
 def _toy_magic_frame(*, length_value: float = 1.0, label: str = "g") -> pd.DataFrame:
@@ -627,7 +416,7 @@ def test_seed_enables_strict_deterministic_algorithms() -> None:
         torch.use_deterministic_algorithms(True, warn_only=True)
         assert torch.are_deterministic_algorithms_enabled()
         assert torch.is_deterministic_algorithms_warn_only_enabled()
-        _seed(0)
+        seed_everything(0)
         assert torch.are_deterministic_algorithms_enabled()
         assert torch.is_deterministic_algorithms_warn_only_enabled() is False
     finally:
@@ -729,7 +518,7 @@ def test_load_bundle_applies_denoiser_and_both_schedules(tmp_path: Path) -> None
     diffusion = _FakeDiffusion()
     selected = _select_eval_checkpoint(tmp_path, require_best_ema=True)
     assert selected == ckpt
-    _load_bundle(diffusion, selected, torch.device("cpu"))
+    load_bundle(diffusion, selected, torch.device("cpu"))
 
     def probe_used_modules(bundle) -> tuple[float, float, float]:
         # Sampling would read these live modules; distinguishable tags prove the load.
@@ -750,13 +539,13 @@ def test_load_bundle_applies_denoiser_and_both_schedules(tmp_path: Path) -> None
         },
         ckpt2,
     )
-    _load_bundle(diffusion, ckpt2, torch.device("cpu"))
+    load_bundle(diffusion, ckpt2, torch.device("cpu"))
     assert probe_used_modules(diffusion) == (11.0, 13.0, 17.0)
 
 
 def test_reject_invalid_and_sanitized_latent_rows_before_inverse() -> None:
     finite = torch.tensor([[1.0, 2.0, 3.0], [0.0, 0.0, 0.0]])
-    _reject_invalid_latent_samples(finite)
+    reject_invalid_latents(finite)
 
     # Mimic sample_all keep_nan_samples=True on a mixed NaN row: NaN stays, finites -> 0.
     raw = torch.tensor([[float("nan"), 4.0, 5.0]])
@@ -766,16 +555,16 @@ def test_reject_invalid_and_sanitized_latent_rows_before_inverse() -> None:
     assert sanitized[0, 1].item() == 0.0
     assert sanitized[0, 2].item() == 0.0
     assert not bool((sanitized.sum(dim=1) == 0).any()), "sum==0 must not be the invalid-row detector"
-    with pytest.raises(InvalidLatentSamplesError, match="invalid/sanitized"):
-        _reject_invalid_latent_samples(sanitized)
+    with pytest.raises(InvalidLatentSamplesError, match="invalid latent row"):
+        reject_invalid_latents(sanitized)
 
     with pytest.raises(InvalidLatentSamplesError):
-        _reject_invalid_latent_samples(torch.tensor([[1.0, float("inf"), 0.0]]))
+        reject_invalid_latents(torch.tensor([[1.0, float("inf"), 0.0]]))
 
     bad_frame = _toy_magic_frame()
     bad_frame.iloc[0, 0] = np.nan
-    with pytest.raises(AssertionError, match="NaN"):
-        _assert_sample_frame_quality(bad_frame, num_samples=1)
+    with pytest.raises(RuntimeError, match="NaN"):
+        assert_sample_frame(bad_frame, num_samples=1)
 
 
 def test_artifact_scoring_uses_reloaded_samples_csv(tmp_path: Path) -> None:
@@ -858,12 +647,13 @@ def test_magic_short_train_and_alpha_precision(tmp_path: Path) -> None:
     epochs = plan["epochs"]
     num_samples = plan["num_samples"]
     artifact_dir = plan["artifact_dir"]
-    raw_data = _download_magic(tmp_path / "download")
-    processed, info = _preprocess(tmp_path / "work", raw_data)
+    raw_data = fetch_magic(tmp_path / "download")
+    processed = process_table(tmp_path / "work", "magic", magic_info(raw_data))
+    info = json.loads((processed / "info.json").read_text())
     train_csv = pd.read_csv(processed / "train.csv")
     assert list(train_csv.columns) == COLUMN_NAMES
     assert set(train_csv["class"].astype(str)) == {"g", "h"}
-    assert len(train_csv) + len(pd.read_csv(processed / "test.csv")) == 19020
+    assert_magic_rows(processed)
 
     if artifact_dir is not None:
         if artifact_dir.exists():
@@ -884,12 +674,12 @@ def test_magic_short_train_and_alpha_precision(tmp_path: Path) -> None:
     assert len(epoch_rows) == epochs
     assert all(np.isfinite(row["loss/total_loss"]) for row in epoch_rows)
 
-    _assert_sample_frame_quality(samples, num_samples=num_samples)
+    assert_sample_frame(samples, num_samples=num_samples)
 
-    real_rows, scored_samples = _aligned_tables(train_csv, samples)
+    real_rows, scored_samples = align_tables(train_csv, samples)
 
     def quality_fn(frame: pd.DataFrame) -> dict[str, float]:
-        return _quality(train_csv, frame)
+        return score_alpha_naive(train_csv, frame)
 
     if artifact_dir is not None:
         eval_dir = artifact_dir / "eval"

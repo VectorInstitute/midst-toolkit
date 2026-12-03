@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.integration.models.tabdiff.path_helper import TABDIFF_DIR, load_implementation
+from midst_toolkit.models.tabdiff.workflow import PACKAGE_DIR, activate_package_imports
 
 
 def test_fresh_process_imports_src_without_icecream() -> None:
@@ -29,7 +29,7 @@ def test_fresh_process_imports_src_without_icecream() -> None:
             return real_import(name, globals, locals, fromlist, level)
 
         builtins.__import__ = blocked
-        sys.path.insert(0, {str(TABDIFF_DIR)!r})
+        sys.path.insert(0, {str(PACKAGE_DIR)!r})
         assert "icecream" not in sys.modules
         import src
         assert src.__file__
@@ -47,7 +47,7 @@ def test_fresh_process_imports_src_without_icecream() -> None:
 
 
 def test_no_production_icecream_imports() -> None:
-    root = TABDIFF_DIR
+    root = PACKAGE_DIR
     pattern = re.compile(r"\bicecream\b|\bic\s*\(")
     offenders: list[str] = []
     for path in root.rglob("*.py"):
@@ -59,7 +59,7 @@ def test_no_production_icecream_imports() -> None:
 
 def test_tabdiff_main_imports_without_wandb(tabdiff_dir: Path) -> None:
     """Importing tabdiff.main must not require wandb at module import time."""
-    load_implementation()
+    activate_package_imports()
     script = textwrap.dedent(
         f"""
         import builtins
@@ -97,7 +97,7 @@ def test_tabdiff_main_imports_without_wandb(tabdiff_dir: Path) -> None:
 
 
 def test_no_wandb_logger_does_not_import_wandb(tabdiff_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    load_implementation()
+    activate_package_imports()
     # Ensure a previously imported wandb cannot satisfy a lazy import accidentally.
     monkeypatch.delitem(sys.modules, "wandb", raising=False)
 
@@ -122,7 +122,7 @@ def test_no_wandb_logger_does_not_import_wandb(tabdiff_dir: Path, monkeypatch: p
         metrics_stub.TabMetrics = object  # type: ignore[attr-defined]
         sys.modules["tabdiff.metrics"] = metrics_stub
 
-    from tabdiff.main import _NoOpWandbLogger, _build_run_logger
+    from tabdiff.main import _build_run_logger, _NoOpWandbLogger
 
     logger = _build_run_logger(
         project_name="tabdiff_test",
@@ -139,7 +139,7 @@ def test_no_wandb_logger_does_not_import_wandb(tabdiff_dir: Path, monkeypatch: p
 
 
 def test_online_logger_forwards_wandb_init_args(tabdiff_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    load_implementation()
+    activate_package_imports()
     for key in list(sys.modules):
         if key == "tabdiff.main" or key.startswith("tabdiff.main."):
             del sys.modules[key]
@@ -182,10 +182,8 @@ def test_online_logger_forwards_wandb_init_args(tabdiff_dir: Path, monkeypatch: 
     assert logger.project == "tabdiff_adult"
 
 
-def test_online_mode_missing_wandb_raises_actionable_error(
-    tabdiff_dir: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    load_implementation()
+def test_online_mode_missing_wandb_raises_actionable_error(tabdiff_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    activate_package_imports()
     for key in list(sys.modules):
         if key == "tabdiff.main" or key.startswith("tabdiff.main."):
             del sys.modules[key]
@@ -225,6 +223,6 @@ def test_pyproject_declares_tomli_w_not_tomli_icecream_wandb() -> None:
     assert '"tomli-w' in text or "'tomli-w" in text
     # Direct runtime deps must not pin these.
     deps_block = text.split("[project]", 1)[1].split("[dependency-groups]", 1)[0]
-    assert "tomli\"" not in deps_block and "tomli'" not in deps_block
+    assert 'tomli"' not in deps_block and "tomli'" not in deps_block
     assert "icecream" not in deps_block
     assert "wandb" not in deps_block

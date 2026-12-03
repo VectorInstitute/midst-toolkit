@@ -6,16 +6,26 @@ reload then sample_synthetic → CSV, matching tabsyn's test_train_load_and_synt
 
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import pytest
 import torch
-from torch.utils.data import DataLoader
 
+from midst_toolkit.models.tabdiff.workflow import (
+    SEED,
+    build_diffusion,
+    build_trainer,
+    configure_model,
+    load_shipped_config,
+    load_train_data,
+    make_loader,
+    seed_everything,
+)
 from tests.integration.models.tabdiff import golden_runner
-from tests.integration.models.tabdiff.path_helper import load_implementation
 
 
 FIXTURE_KEYS = tuple(golden_runner.FIXTURES)
@@ -30,81 +40,45 @@ def scratch_dir(tmp_path: Path) -> Path:
     shutil.rmtree(work, ignore_errors=True)
 
 
-def _build_train_stack(processed_dir: Path, fixture: golden_runner.Fixture, ckpt_dir: Path, result_dir: Path):
-    """Construct diffusion + Trainer from processed fixture data (CPU, golden protocol flags)."""
-    load_implementation()
-    from midst_toolkit.models.tabdiff.config import load_config
-    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
-    from tabdiff.trainer import Trainer
-    from utils_train import TabDiffDataset
-
-    impl_dir = load_implementation()
+def _build_stack(
+    processed_dir: Path,
+    fixture: golden_runner.Fixture,
+    *,
+    ckpt_dir: Path,
+    result_dir: Path,
+    epochs: int,
+    check_val_every: int,
+    ckpt_path: str | None,
+) -> tuple[Any, dict]:
+    """Build diffusion and Trainer through the shared workflow (CPU, golden protocol flags)."""
     device = torch.device("cpu")
-    with open(processed_dir / "info.json") as file:
-        info = __import__("json").load(file)
+    info = json.loads((processed_dir / "info.json").read_text())
+    seed_everything(SEED)
+    train_data = load_train_data(fixture.dataset_name, processed_dir, info)
+    config = configure_model(load_shipped_config(), train_data)
+    config["diffusion_params"]["sampler_params"]["stochastic_sampler"] = False
+    config["diffusion_params"]["sampler_params"]["second_order_correction"] = False
+    diffusion = build_diffusion(config, train_data, device)
 
-    golden_runner.set_all_seeds(golden_runner.SEED)
-    train_data = TabDiffDataset(
-        fixture.dataset_name,
-        str(processed_dir),
-        info,
-        y_only=False,
-        isTrain=True,
-        dequant_dist="none",
-        int_dequant_factor=0,
-    )
-    train_loader = DataLoader(
-        train_data,
-        batch_size=golden_runner.BATCH_SIZE,
-        shuffle=True,
-        num_workers=0,
-    )
-    d_numerical, categories = train_data.d_numerical, train_data.categories
-
-    raw_config = load_config(str(impl_dir / "tabdiff" / "configs" / "tabdiff_configs.toml"))
-    raw_config["unimodmlp_params"]["d_numerical"] = d_numerical
-    raw_config["unimodmlp_params"]["categories"] = (categories + 1).tolist()
-    raw_config["diffusion_params"]["scheduler"] = "power_mean_per_column"
-    raw_config["diffusion_params"]["cat_scheduler"] = "log_linear_per_column"
-    raw_config["diffusion_params"]["sampler_params"]["stochastic_sampler"] = False
-    raw_config["diffusion_params"]["sampler_params"]["second_order_correction"] = False
-
-    backbone = UniModMLP(**raw_config["unimodmlp_params"])
-    model = Model(backbone, **raw_config["diffusion_params"]["edm_params"])
-    model.to(device)
-    diffusion = UnifiedCtimeDiffusion(
-        num_classes=categories,
-        num_numerical_features=d_numerical,
-        denoise_fn=model,
-        y_only_model=None,
-        **raw_config["diffusion_params"],
-        device=device,
-    )
-    diffusion.to(device)
-
-    train_cfg = dict(raw_config["train"]["main"])
-    train_cfg["steps"] = golden_runner.NUM_TRAIN_EPOCHS
+    train_cfg = dict(config["train"]["main"])
+    train_cfg["steps"] = epochs
     train_cfg["batch_size"] = golden_runner.BATCH_SIZE
-    # Fire once on the last epoch so model_{epoch}.pt is written.
-    train_cfg["check_val_every"] = golden_runner.NUM_TRAIN_EPOCHS
-
-    trainer = Trainer(
+    train_cfg["check_val_every"] = check_val_every
+    trainer = build_trainer(
         diffusion,
-        train_loader,
+        make_loader(train_data, golden_runner.BATCH_SIZE, SEED),
         train_data,
-        train_data,
-        golden_runner._NoMetrics(info),
+        info,
         golden_runner.RecordingLogger(),
-        **train_cfg,
-        sample_batch_size=NUM_SAMPLES,
-        num_samples_to_generate=NUM_SAMPLES,
-        model_save_path=str(ckpt_dir),
-        result_save_path=str(result_dir),
+        train_cfg,
         device=device,
-        ckpt_path=None,
-        y_only=False,
+        ckpt_dir=ckpt_dir,
+        result_dir=result_dir,
+        num_samples=NUM_SAMPLES,
+        sample_batch_size=NUM_SAMPLES,
+        ckpt_path=ckpt_path,
     )
-    return trainer, raw_config, info, d_numerical, categories, device
+    return trainer, info
 
 
 @pytest.mark.integration_test()
@@ -118,9 +92,15 @@ def test_train_reload_checkpoint_and_synthesize(scratch_dir: Path, fixture_key: 
     train_result = scratch_dir / "train_result"
     train_ckpt.mkdir()
     train_result.mkdir()
-
-    trainer, raw_config, info, d_numerical, categories, device = _build_train_stack(
-        processed_dir, fixture, train_ckpt, train_result
+    trainer, info = _build_stack(
+        processed_dir,
+        fixture,
+        ckpt_dir=train_ckpt,
+        result_dir=train_result,
+        epochs=golden_runner.NUM_TRAIN_EPOCHS,
+        # Fire once on the last epoch so model_{epoch}.pt is written.
+        check_val_every=golden_runner.NUM_TRAIN_EPOCHS,
+        ckpt_path=None,
     )
     # evaluate_generation needs full metrics; stub so check_val_every only exercises save.
     trainer.evaluate_generation = lambda **kwargs: ({}, {}, None)  # type: ignore[method-assign]
@@ -135,65 +115,24 @@ def test_train_reload_checkpoint_and_synthesize(scratch_dir: Path, fixture_key: 
     reload_result = scratch_dir / "reload_result"
     reload_ckpt_dir.mkdir()
     reload_result.mkdir()
-
-    load_implementation()
-    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
-    from tabdiff.trainer import Trainer
-    from utils_train import TabDiffDataset
-
-    golden_runner.set_all_seeds(golden_runner.SEED)
-    train_data = TabDiffDataset(
-        fixture.dataset_name,
-        str(processed_dir),
-        info,
-        y_only=False,
-        isTrain=True,
-        dequant_dist="none",
-        int_dequant_factor=0,
-    )
-    train_loader = DataLoader(
-        train_data,
-        batch_size=golden_runner.BATCH_SIZE,
-        shuffle=False,
-        num_workers=0,
-    )
-
-    backbone = UniModMLP(**raw_config["unimodmlp_params"])
-    model = Model(backbone, **raw_config["diffusion_params"]["edm_params"])
-    model.to(device)
-    diffusion = UnifiedCtimeDiffusion(
-        num_classes=categories,
-        num_numerical_features=d_numerical,
-        denoise_fn=model,
-        y_only_model=None,
-        **raw_config["diffusion_params"],
-        device=device,
-    )
-    diffusion.to(device)
-
-    train_cfg = dict(raw_config["train"]["main"])
-    train_cfg["steps"] = 1
-    train_cfg["batch_size"] = golden_runner.BATCH_SIZE
-    train_cfg["check_val_every"] = 999
-
-    reloaded = Trainer(
-        diffusion,
-        train_loader,
-        train_data,
-        train_data,
-        golden_runner._NoMetrics(info),
-        golden_runner.RecordingLogger(),
-        **train_cfg,
-        sample_batch_size=NUM_SAMPLES,
-        num_samples_to_generate=NUM_SAMPLES,
-        model_save_path=str(reload_ckpt_dir),
-        result_save_path=str(reload_result),
-        device=device,
+    reloaded, _ = _build_stack(
+        processed_dir,
+        fixture,
+        ckpt_dir=reload_ckpt_dir,
+        result_dir=reload_result,
+        epochs=1,
+        check_val_every=999,
         ckpt_path=str(ckpt_path),
-        y_only=False,
     )
 
-    golden_runner.set_all_seeds(golden_runner.SEED)
+    # The reloaded denoiser must hold the saved weights, not a fresh initialization.
+    saved = torch.load(ckpt_path, map_location="cpu", weights_only=True)["denoise_fn"]
+    live = reloaded.diffusion._denoise_fn.state_dict()
+    assert live.keys() == saved.keys()
+    for key, value in saved.items():
+        assert torch.equal(live[key].cpu(), value), key
+
+    seed_everything(SEED)
     samples = reloaded.sample_synthetic(NUM_SAMPLES, keep_nan_samples=True, ema=False)
     assert isinstance(samples, pd.DataFrame)
 

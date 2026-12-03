@@ -7,18 +7,18 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from tests.integration.models.tabdiff.path_helper import TABDIFF_DIR
+from midst_toolkit.models.tabdiff.workflow import PACKAGE_DIR
 
 
 def _load_raw_config() -> dict:
     from midst_toolkit.models.tabdiff.config import load_config
 
-    return load_config(str(TABDIFF_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"))
+    return load_config(str(PACKAGE_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"))
 
 
 def test_load_config_wires_train_and_diffusion_from_toml(tabdiff_dir: Path) -> None:
     """Shipped TOML must expose the keys needed to build UniModMLP + diffusion + train kwargs."""
-    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
+    from midst_toolkit.models.tabdiff.model import Model, UnifiedCtimeDiffusion, UniModMLP
 
     raw = _load_raw_config()
     for section in ("unimodmlp_params", "diffusion_params", "train", "data", "sample"):
@@ -63,8 +63,8 @@ def test_scheduler_config_selects_per_column_noise_modules(tabdiff_dir: Path) ->
         LogLinearNoise_PerColumn,
         Model,
         PowerMeanNoise_PerColumn,
-        UniModMLP,
         UnifiedCtimeDiffusion,
+        UniModMLP,
     )
 
     raw = _load_raw_config()

@@ -30,6 +30,6 @@ def test_public_model_symbols_live_in_public_package(tabdiff_dir: Path) -> None:
     ],
 )
 def test_vendored_model_shim_modules_are_gone(tabdiff_dir: Path, module_name: str) -> None:
-    """path_helper still exposes tabdiff.*; these model shims must no longer exist."""
+    """Removed model shim import paths must no longer exist."""
     with pytest.raises(ModuleNotFoundError):
         importlib.import_module(module_name)

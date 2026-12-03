@@ -7,14 +7,14 @@ import sys
 import textwrap
 from pathlib import Path
 
-from tests.integration.models.tabdiff.path_helper import TABDIFF_DIR
+from midst_toolkit.models.tabdiff.workflow import PACKAGE_DIR
 
 
-TOML_PATH = TABDIFF_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"
+TOML_PATH = PACKAGE_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"
 
 
-def test_public_config_import_without_path_helper() -> None:
-    """Fresh process: public config imports without path_helper / vendored sys.path."""
+def test_public_config_import_without_vendored_sys_path() -> None:
+    """Fresh process: public config imports without vendored sys.path."""
     script = textwrap.dedent(
         """
         import midst_toolkit.models.tabdiff.config as config
@@ -47,7 +47,7 @@ def test_config_module_uses_stdlib_tomllib_not_tomli() -> None:
     """Import inspection: config.py must not depend on third-party tomli."""
     import ast
 
-    import midst_toolkit.models.tabdiff.config as config
+    from midst_toolkit.models.tabdiff import config
 
     source = Path(config.__file__).read_text(encoding="utf-8")
     tree = ast.parse(source)
@@ -63,8 +63,8 @@ def test_config_module_uses_stdlib_tomllib_not_tomli() -> None:
 
 
 def test_public_and_legacy_loaders_identical_dicts(tabdiff_dir: Path) -> None:
-    from midst_toolkit.models.tabdiff.config import load_config
     import src
+    from midst_toolkit.models.tabdiff.config import load_config
 
     public = load_config(str(TOML_PATH))
     legacy = src.load_config(str(TOML_PATH))
@@ -72,9 +72,9 @@ def test_public_and_legacy_loaders_identical_dicts(tabdiff_dir: Path) -> None:
 
 
 def test_legacy_aliases_are_public_objects(tabdiff_dir: Path) -> None:
-    from midst_toolkit.models.tabdiff import config as public_config
     import src
     import src.util as src_util
+    from midst_toolkit.models.tabdiff import config as public_config
 
     assert public_config.load_config.__module__ == "midst_toolkit.models.tabdiff.config"
     assert src.load_config is public_config.load_config

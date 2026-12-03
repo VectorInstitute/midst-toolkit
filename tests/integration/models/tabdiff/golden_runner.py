@@ -1,8 +1,8 @@
 """Run TabDiff preprocessing, training and sampling on tiny fixtures, for golden comparisons.
 
-This module is the only place that imports the implementation under test, so the golden tests can
-be pointed at a different implementation by changing the imports here. Golden files are written
-with:
+The training and sampling path is the shared workflow in ``midst_toolkit.models.tabdiff.workflow``.
+Only the fixture policy (paths, budgets, and the deterministic sampler settings) is defined here.
+Golden files are written with:
 
     python -m tests.integration.models.tabdiff.golden_runner
     python -m tests.integration.models.tabdiff.golden_runner --dataset berka
@@ -14,11 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-import random
 import shutil
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -26,13 +22,23 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import torch
-from torch.utils.data import DataLoader
 
-from tests.integration.models.tabdiff.path_helper import load_implementation
+from midst_toolkit.models.tabdiff.workflow import (
+    SEED,
+    build_diffusion,
+    build_trainer,
+    configure_model,
+    load_shipped_config,
+    load_train_data,
+    make_loader,
+    process_table,
+    sample_rejecting_invalid,
+    seed_everything,
+    to_jsonable,
+)
 
 
 ASSETS_ROOT = Path(__file__).resolve().parents[2] / "assets"
-SEED = 0
 BATCH_SIZE = 32
 NUM_TRAIN_EPOCHS = 2
 NUM_SAMPLES = 20
@@ -76,11 +82,6 @@ FIXTURES: dict[str, Fixture] = {
     ),
 }
 
-# Back-compat aliases used by existing tests.
-ASSET_DIR = FIXTURES["berka"].asset_dir
-GOLDEN_DIR = FIXTURES["berka"].golden_dir
-DATASET_NAME = FIXTURES["berka"].dataset_name
-
 
 class RecordingLogger:
     """Stand-in for the wandb logger that records every logged dictionary."""
@@ -92,55 +93,12 @@ class RecordingLogger:
         return None
 
     def log(self, data: dict[str, Any]) -> None:
-        self.records.append({key: _to_python(value) for key, value in data.items()})
-
-
-class _NoMetrics:
-    """Stand-in for the evaluation object. Sampling only needs the table info from it."""
-
-    def __init__(self, info: dict[str, Any]) -> None:
-        self.info = info
-
-
-def _to_python(value: Any) -> Any:
-    if isinstance(value, np.generic):
-        return value.item()
-    if isinstance(value, torch.Tensor):
-        return value.detach().cpu().item() if value.numel() == 1 else value.detach().cpu().tolist()
-    return value
-
-
-@contextmanager
-def _working_directory(path: Path) -> Iterator[None]:
-    previous = Path.cwd()
-    os.chdir(path)
-    try:
-        yield
-    finally:
-        os.chdir(previous)
-
-
-def set_all_seeds(seed: int) -> None:
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    torch.use_deterministic_algorithms(True)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
-        torch.backends.cudnn.deterministic = True
-        torch.backends.cudnn.benchmark = False
+        self.records.append({key: to_jsonable(value) for key, value in data.items()})
 
 
 def run_preprocess(work_dir: Path, fixture: Fixture | None = None) -> Path:
     """Run preprocessing on a fixture inside ``work_dir`` and return the processed data directory."""
     fixture = fixture or FIXTURES["berka"]
-    load_implementation()
-    import process_dataset
-
-    info_dir = work_dir / "data" / "Info"
-    info_dir.mkdir(parents=True, exist_ok=True)
-    (work_dir / "data" / fixture.dataset_name).mkdir(parents=True, exist_ok=True)
-
     with open(fixture.asset_dir / "Info" / f"{fixture.dataset_name}.json") as file:
         info = json.load(file)
     info["data_path"] = str(fixture.asset_dir / info["data_path"])
@@ -148,18 +106,11 @@ def run_preprocess(work_dir: Path, fixture: Fixture | None = None) -> Path:
     encoders = info.get("label_encoders_path")
     if encoders and not Path(encoders).is_absolute():
         info["label_encoders_path"] = str(fixture.asset_dir / encoders)
-    with open(info_dir / f"{fixture.dataset_name}.json", "w") as file:
-        json.dump(info, file, indent=4)
-
-    with _working_directory(work_dir):
-        process_dataset.process_data(fixture.dataset_name)
-
-    return work_dir / "data" / fixture.dataset_name
+    return process_table(work_dir, fixture.dataset_name, info)
 
 
-def normalize_info(info: dict[str, Any], asset_dir: Path | None = None) -> dict[str, Any]:
+def normalize_info(info: dict[str, Any], asset_dir: Path) -> dict[str, Any]:
     """Make the info file comparable across machines by replacing absolute fixture paths."""
-    asset_dir = asset_dir or ASSET_DIR
     normalized = dict(info)
     for key in ABSOLUTE_PATH_KEYS:
         value = normalized.get(key)
@@ -201,83 +152,43 @@ def run_train_and_sample(
 ) -> tuple[list[dict[str, Any]], pd.DataFrame]:
     """Train TabDiff for ``NUM_TRAIN_EPOCHS`` epochs and draw ``NUM_SAMPLES`` samples."""
     fixture = fixture or FIXTURES["berka"]
-    impl_dir = load_implementation()
-    from midst_toolkit.models.tabdiff.config import load_config
-    from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
-    from tabdiff.trainer import Trainer
-    from utils_train import TabDiffDataset
-
     device = torch.device("cpu")
     with open(processed_dir / "info.json") as file:
         info = json.load(file)
 
-    set_all_seeds(SEED)
-    train_data = TabDiffDataset(
-        fixture.dataset_name,
-        str(processed_dir),
-        info,
-        y_only=False,
-        isTrain=True,
-        dequant_dist="none",
-        int_dequant_factor=0,
-    )
-    train_loader = DataLoader(train_data, batch_size=BATCH_SIZE, shuffle=True, num_workers=0)
-    d_numerical, categories = train_data.d_numerical, train_data.categories
-
-    raw_config = load_config(str(impl_dir / "tabdiff" / "configs" / "tabdiff_configs.toml"))
-    raw_config["unimodmlp_params"]["d_numerical"] = d_numerical
-    raw_config["unimodmlp_params"]["categories"] = (categories + 1).tolist()
-    raw_config["diffusion_params"]["scheduler"] = "power_mean_per_column"
-    raw_config["diffusion_params"]["cat_scheduler"] = "log_linear_per_column"
-    raw_config["diffusion_params"]["sampler_params"]["stochastic_sampler"] = False
-    raw_config["diffusion_params"]["sampler_params"]["second_order_correction"] = False
+    seed_everything(SEED)
+    train_data = load_train_data(fixture.dataset_name, processed_dir, info)
+    config = configure_model(load_shipped_config(), train_data)
+    # Golden fixtures use the deterministic sampler settings.
+    config["diffusion_params"]["sampler_params"]["stochastic_sampler"] = False
+    config["diffusion_params"]["sampler_params"]["second_order_correction"] = False
+    diffusion = build_diffusion(config, train_data, device)
 
     ckpt_dir = output_dir / "ckpt"
     result_dir = output_dir / "result"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     result_dir.mkdir(parents=True, exist_ok=True)
-    raw_config["model_save_path"] = str(ckpt_dir)
-    raw_config["result_save_path"] = str(result_dir)
-
-    backbone = UniModMLP(**raw_config["unimodmlp_params"])
-    model = Model(backbone, **raw_config["diffusion_params"]["edm_params"])
-    model.to(device)
-    diffusion = UnifiedCtimeDiffusion(
-        num_classes=categories,
-        num_numerical_features=d_numerical,
-        denoise_fn=model,
-        y_only_model=None,
-        **raw_config["diffusion_params"],
-        device=device,
-    )
-    diffusion.to(device)
-    diffusion.train()
-
-    logger = RecordingLogger()
-    train_cfg = dict(raw_config["train"]["main"])
+    train_cfg = dict(config["train"]["main"])
     train_cfg["steps"] = NUM_TRAIN_EPOCHS
     train_cfg["batch_size"] = BATCH_SIZE
     train_cfg["check_val_every"] = NUM_TRAIN_EPOCHS + 1
-
-    trainer = Trainer(
+    logger = RecordingLogger()
+    trainer = build_trainer(
         diffusion,
-        train_loader,
+        make_loader(train_data, BATCH_SIZE, SEED),
         train_data,
-        train_data,
-        _NoMetrics(info),
+        info,
         logger,
-        **train_cfg,
-        sample_batch_size=NUM_SAMPLES,
-        num_samples_to_generate=NUM_SAMPLES,
-        model_save_path=str(ckpt_dir),
-        result_save_path=str(result_dir),
+        train_cfg,
         device=device,
-        ckpt_path=None,
-        y_only=False,
+        ckpt_dir=ckpt_dir,
+        result_dir=result_dir,
+        num_samples=NUM_SAMPLES,
+        sample_batch_size=NUM_SAMPLES,
     )
     trainer.run_loop()
-    set_all_seeds(SEED)
-    samples = trainer.sample_synthetic(NUM_SAMPLES, keep_nan_samples=True, ema=False)
+    seed_everything(SEED)
+    samples = sample_rejecting_invalid(trainer, NUM_SAMPLES)
     return logger.records, samples
 
 
@@ -303,6 +214,7 @@ def write_golden(fixture: Fixture, output_dir: Path | None = None) -> Path:
                 info = normalize_info(json.load(file), fixture.asset_dir)
             with open(preprocess_dir / name, "w") as file:
                 json.dump(info, file, indent=4)
+                file.write("\n")
         else:
             shutil.copy(src_path, preprocess_dir / name)
 
@@ -310,6 +222,7 @@ def write_golden(fixture: Fixture, output_dir: Path | None = None) -> Path:
     epoch_records = [record for record in records if "epoch" in record]
     with open(training_dir / "losses.json", "w") as file:
         json.dump(epoch_records, file, indent=2)
+        file.write("\n")
     samples.to_csv(sampling_dir / "samples.csv", index=False)
     return target
 
