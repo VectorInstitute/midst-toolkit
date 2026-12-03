@@ -155,12 +155,6 @@ def run_attack(config: DictConfig) -> None:
         meta_dir=Path(config["data_paths"]["metadata_dir"]),
         target_model_subdir=Path(attack_cfg["target_shadow_model_subdir"]),
         results_path=Path(attack_cfg["results_path"]),
-        feature_indices=(
-            list(attack_cfg["feature_indices"]) if attack_cfg.get("feature_indices") is not None else None
-        ),
-        feature_columns=(
-            list(attack_cfg["feature_columns"]) if attack_cfg.get("feature_columns") is not None else None
-        ),
     )
 
     unset_all_random_seeds()
