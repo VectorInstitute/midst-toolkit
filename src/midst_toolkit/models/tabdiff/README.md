@@ -31,6 +31,8 @@ TabDiff is a unified diffusion framework designed to model all muti-modal distri
 The high-level schema is available in the [upstream TabDiff repository](https://github.com/MinkaiXu/TabDiff/tree/5ecdb33). For more details, please refer to [our paper](https://arxiv.org/abs/2410.20626).
 
 
+A runnable end-to-end reference for the UCI Magic table is in [`examples/tabdiff/magic`](../../../../examples/tabdiff/magic/README.md) (run from the repository root with `python -m examples.tabdiff.magic.train`). The dataset workflows below are unchanged.
+
 ## Environment Setup
 
 Create the main environment with [tabdiff.yaml](tabdiff.yaml). This environment will be used for all tasks except for the evaluation of additional data fidelity metrics (i.e., $\alpha$-precision and $\beta$-recall scores)
