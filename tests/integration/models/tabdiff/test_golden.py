@@ -19,17 +19,15 @@ from tests.integration.models.tabdiff import golden_runner
 
 FIXTURE_KEYS = tuple(golden_runner.FIXTURES)
 
-# Goldens were generated on an AVX-512 node. ATen/MKL forced to AVX2 on the same node trains to
-# slightly different weights, so cross-platform comparisons use calibrated tolerances.
-# SAMPLE_RTOL: with SAMPLE_ATOL = 0.1, the forced-AVX2 Berka samples need rtol >= 0.0214 (the `amount`
-# column: golden 41.99842, AVX2 42.993877). 0.025 keeps a margin over that measurement.
 LOSS_KEYS = ("loss/c_loss", "loss/d_loss", "loss/total_loss")
 LOSS_REL = 1e-3
 LOSS_ABS = 1e-4
 NOISE_REL = 1e-5
 NOISE_ABS = 1e-6
-SAMPLE_RTOL = 2.5e-2
-SAMPLE_ATOL = 1e-1
+# With portable CPU dispatch and atol=1e-4, the Diabetes fixture needs rtol just over 1e-4.
+# Berka's regenerated samples match its reference to float32 CSV precision.
+SAMPLE_RTOL = 2e-4
+SAMPLE_ATOL = 1e-4
 CLASSIFICATION_TASK_TYPES = ("binclass", "multiclass")
 
 
@@ -134,8 +132,6 @@ def _check_train_and_sample_golden(scratch_dir: Path, fixture_key: str) -> None:
 
 
 def _check_golden_in_subprocess(scratch_dir: Path, fixture_key: str, caller_threads: int) -> None:
-    # Set MKL dispatch before importing Torch. The golden tolerances cover AVX2 reductions,
-    # and MKL's generic reductions can move Berka samples outside those tolerances.
     script = textwrap.dedent(
         """
         import sys
@@ -157,7 +153,7 @@ def _check_golden_in_subprocess(scratch_dir: Path, fixture_key: str, caller_thre
     )
     env = {
         **os.environ,
-        "MKL_CBWR": "AVX2",
+        **golden_runner.GOLDEN_CPU_ENV,
         "OMP_NUM_THREADS": str(caller_threads),
         "MKL_NUM_THREADS": str(caller_threads),
         "OPENBLAS_NUM_THREADS": str(caller_threads),
@@ -224,39 +220,44 @@ def _write_samples_and_info(
 
 def test_compare_samples_rejects_one_code_change_in_numeric_typed_categorical(tmp_path: Path) -> None:
     """A category code stored as a number is compared exactly, not with a float tolerance."""
-    expected = pd.DataFrame({"cat": [329, 12], "num": [1000.0, 5.0]})
+    expected = pd.DataFrame({"cat": [10000, 12], "num": [1000.0, 5.0]})
     samples_path, info_path = _write_samples_and_info(tmp_path, expected, cat_col_idx=[0], target_col_idx=[1])
 
     _compare_samples(expected.copy(), samples_path, info_path)
 
     changed = expected.copy()
-    changed.loc[0, "cat"] = 330
+    changed.loc[0, "cat"] = 10001
     # A float tolerance would accept this change, so only the metadata-driven exact path rejects it.
-    np.testing.assert_allclose(changed["cat"].to_numpy(dtype=float), expected["cat"].to_numpy(dtype=float), rtol=1e-2)
+    np.testing.assert_allclose(
+        changed["cat"].to_numpy(dtype=float), expected["cat"].to_numpy(dtype=float), rtol=SAMPLE_RTOL
+    )
     with pytest.raises(AssertionError):
         _compare_samples(changed, samples_path, info_path)
 
 
-def test_compare_samples_numeric_tolerance_is_calibrated(tmp_path: Path) -> None:
-    """Cross-ISA-sized numeric drift passes; a 5% systematic shift fails."""
-    expected = pd.DataFrame({"cat": [3, 4], "num": [1000.0, 2000.0]})
-    samples_path, info_path = _write_samples_and_info(tmp_path, expected, cat_col_idx=[0], target_col_idx=[1])
+@pytest.mark.parametrize(
+    ("reference", "within", "beyond"),
+    [
+        (1000.0, 1000.19, 1000.21),  # Relative tolerance dominates at this scale.
+        (0.0, 0.00009, 0.00011),  # At zero only the absolute tolerance applies.
+    ],
+)
+def test_compare_samples_numeric_tolerance_is_calibrated(
+    tmp_path: Path, reference: float, within: float, beyond: float
+) -> None:
+    expected = pd.DataFrame({"num": [reference]})
+    samples_path, info_path = _write_samples_and_info(tmp_path, expected, cat_col_idx=[], target_col_idx=[0])
 
-    within = expected.copy()
-    within.loc[0, "num"] = 1000.0 + 20.0  # 2% drift: inside atol + rtol * |expected| = 0.1 + 25.0
-    _compare_samples(within, samples_path, info_path)
-
-    beyond = expected.copy()
-    beyond.loc[0, "num"] = 1000.0 + 50.0  # 5% shift: outside rtol=2.5e-2
+    _compare_samples(pd.DataFrame({"num": [within]}), samples_path, info_path)
     with pytest.raises(AssertionError):
-        _compare_samples(beyond, samples_path, info_path)
+        _compare_samples(pd.DataFrame({"num": [beyond]}), samples_path, info_path)
 
 
 def test_compare_samples_classification_target_is_exact(tmp_path: Path) -> None:
     """A classification target is categorical; a regression target stays numeric."""
     expected = pd.DataFrame({"cat": [3, 4], "target": [329.0, 12.0]})
     changed = expected.copy()
-    changed.loc[0, "target"] = 329.2  # inside the numeric tolerance (0.1 + 2.5e-2 * 329), not an exact match
+    changed.loc[0, "target"] = 329.01  # A numeric target at this scale allows a difference of about 0.066.
 
     samples_path, info_path = _write_samples_and_info(
         tmp_path, expected, cat_col_idx=[0], target_col_idx=[1], task_type="binclass"

@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -38,6 +40,9 @@ from midst_toolkit.models.tabdiff.workflow import (
 )
 
 
+# Native ATen and MKL dispatch can change the fitted weights enough to flip a sampled category.
+# Apply these settings at process startup for both fixture generation and golden comparisons.
+GOLDEN_CPU_ENV = {"ATEN_CPU_CAPABILITY": "default", "MKL_CBWR": "COMPATIBLE"}
 ASSETS_ROOT = Path(__file__).resolve().parents[2] / "assets"
 BATCH_SIZE = 32
 NUM_TRAIN_EPOCHS = 2
@@ -252,4 +257,10 @@ if __name__ == "__main__":
         help="Which fixture goldens to regenerate (default: all).",
     )
     args = parser.parse_args()
+    if any(os.environ.get(key) != value for key, value in GOLDEN_CPU_ENV.items()):
+        os.execve(
+            sys.executable,
+            [sys.executable, "-m", "tests.integration.models.tabdiff.golden_runner", *sys.argv[1:]],
+            {**os.environ, **GOLDEN_CPU_ENV},
+        )
     write_goldens(args.dataset)
