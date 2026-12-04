@@ -133,35 +133,53 @@ def _check_train_and_sample_golden(scratch_dir: Path, fixture_key: str) -> None:
     )
 
 
+def _check_golden_in_subprocess(scratch_dir: Path, fixture_key: str, caller_threads: int) -> None:
+    # Set MKL dispatch before importing Torch. The golden tolerances cover AVX2 reductions,
+    # and MKL's generic reductions can move Berka samples outside those tolerances.
+    script = textwrap.dedent(
+        """
+        import sys
+        from pathlib import Path
+        from unittest.mock import patch
+        import torch
+
+        caller_threads = int(sys.argv[3])
+        torch.set_num_threads(caller_threads)
+        assert torch.get_num_threads() == caller_threads
+        from tests.integration.models.tabdiff.test_golden import _check_train_and_sample_golden
+        assert torch.get_num_threads() == caller_threads
+        with patch.object(torch, "set_num_threads", wraps=torch.set_num_threads) as set_num_threads:
+            _check_train_and_sample_golden(Path(sys.argv[1]), sys.argv[2])
+        if caller_threads > 1:
+            set_num_threads.assert_any_call(1)
+        assert torch.get_num_threads() == caller_threads
+        """
+    )
+    env = {
+        **os.environ,
+        "MKL_CBWR": "AVX2",
+        "OMP_NUM_THREADS": str(caller_threads),
+        "MKL_NUM_THREADS": str(caller_threads),
+        "OPENBLAS_NUM_THREADS": str(caller_threads),
+    }
+    subprocess.run(
+        [sys.executable, "-c", script, str(scratch_dir), fixture_key, str(caller_threads)],
+        cwd=Path(__file__).resolve().parents[4],
+        env=env,
+        check=True,
+    )
+
+
 @pytest.mark.integration_test()
 @pytest.mark.parametrize("fixture_key", FIXTURE_KEYS)
 def test_train_and_sample_match_golden(scratch_dir: Path, fixture_key: str) -> None:
-    _check_train_and_sample_golden(scratch_dir, fixture_key)
+    _check_golden_in_subprocess(scratch_dir, fixture_key, caller_threads=1)
 
 
 @pytest.mark.integration_test()
 def test_berka_golden_with_four_caller_threads(tmp_path: Path) -> None:
     """Match the frozen training and sampling protocol when a fresh caller starts with four CPU threads."""
-    script = textwrap.dedent(
-        """
-        import sys
-        from pathlib import Path
-        import torch
-
-        assert torch.get_num_threads() == 4
-        from tests.integration.models.tabdiff.test_golden import _check_train_and_sample_golden
-        assert torch.get_num_threads() == 4
-        _check_train_and_sample_golden(Path(sys.argv[1]), "berka")
-        assert torch.get_num_threads() == 4
-        """
-    )
-    env = {**os.environ, "OMP_NUM_THREADS": "4", "MKL_NUM_THREADS": "4", "OPENBLAS_NUM_THREADS": "4"}
-    subprocess.run(
-        [sys.executable, "-c", script, str(tmp_path)],
-        cwd=Path(__file__).resolve().parents[4],
-        env=env,
-        check=True,
-    )
+    _check_golden_in_subprocess(tmp_path, "berka", caller_threads=4)
 
 
 @pytest.mark.integration_test()
