@@ -25,9 +25,17 @@ LOSS_ABS = 1e-4
 NOISE_REL = 1e-5
 NOISE_ABS = 1e-6
 # With portable CPU dispatch and atol=1e-4, the Diabetes fixture needs rtol just over 1e-4.
-# Berka's regenerated samples match its reference to float32 CSV precision.
 SAMPLE_RTOL = 2e-4
 SAMPLE_ATOL = 1e-4
+# Berka's width-1024 denoiser scales its inputs with a float32 square root. A one-ULP
+# Intel/AMD difference during training changes fitted weights and the final decoded samples.
+# The historical implementation (8a20c61) and PR head produced identical samples on AMD.
+# At SAMPLE_ATOL, the largest required relative tolerances against the Intel CSV were
+# 0.6334%, 3.3300%, 0.4489%, and 1.8708%, respectively. Round up per column so the
+# larger drift in amount does not weaken the other comparisons.
+# Measurements: https://github.com/VectorInstitute/midst-toolkit/actions/runs/47419397764
+# Square-root isolation: https://github.com/VectorInstitute/midst-toolkit/actions/runs/47431770959
+BERKA_SAMPLE_RTOL = {"trans_date": 0.007, "amount": 0.035, "balance": 0.005, "account": 0.020}
 CLASSIFICATION_TASK_TYPES = ("binclass", "multiclass")
 
 
@@ -86,7 +94,9 @@ def _semantic_categorical_indices(info: dict) -> set[int]:
     return indices
 
 
-def _compare_samples(actual: pd.DataFrame, expected_path: Path, info_path: Path) -> None:
+def _compare_samples(
+    actual: pd.DataFrame, expected_path: Path, info_path: Path, *, fixture_key: str | None = None
+) -> None:
     expected = pd.read_csv(expected_path)
     with open(info_path) as file:
         info = json.load(file)
@@ -95,6 +105,7 @@ def _compare_samples(actual: pd.DataFrame, expected_path: Path, info_path: Path)
     assert len(actual) == len(expected)
     assert not actual.isna().any().any()
     categorical = _semantic_categorical_indices(info)
+    column_rtols = BERKA_SAMPLE_RTOL if fixture_key == "berka" else {}
     for position, column in enumerate(actual.columns):
         if position in categorical:
             # Category codes must match exactly; a one-code change is a different category.
@@ -104,7 +115,8 @@ def _compare_samples(actual: pd.DataFrame, expected_path: Path, info_path: Path)
             np.testing.assert_allclose(
                 actual[column].to_numpy(dtype=float),
                 expected[column].to_numpy(dtype=float),
-                rtol=SAMPLE_RTOL,
+                rtol=column_rtols.get(column, SAMPLE_RTOL),
+                err_msg=column,
                 atol=SAMPLE_ATOL,
                 equal_nan=True,
             )
@@ -128,6 +140,7 @@ def _check_train_and_sample_golden(scratch_dir: Path, fixture_key: str) -> None:
         samples,
         fixture.golden_dir / "sampling" / "samples.csv",
         fixture.golden_dir / "preprocess" / "info.json",
+        fixture_key=fixture_key,
     )
 
 
@@ -189,7 +202,8 @@ def test_train_and_sample_deterministic_across_runs(scratch_dir: Path, fixture_k
     epochs_a = [record for record in records_a if "epoch" in record]
     epochs_b = [record for record in records_b if "epoch" in record]
     assert epochs_a == epochs_b
-    pd.testing.assert_frame_equal(samples_a, samples_b, check_dtype=False)
+    # Repeated seeded runs on one host share the same kernels and should agree exactly.
+    pd.testing.assert_frame_equal(samples_a, samples_b, check_exact=True)
 
 
 # Comparator pins: synthetic inputs only (no training, network, or golden files). They check that the
@@ -251,6 +265,19 @@ def test_compare_samples_numeric_tolerance_is_calibrated(
     _compare_samples(pd.DataFrame({"num": [within]}), samples_path, info_path)
     with pytest.raises(AssertionError):
         _compare_samples(pd.DataFrame({"num": [beyond]}), samples_path, info_path)
+
+
+def test_berka_amount_tolerance_is_limited_to_that_fixture_and_column(tmp_path: Path) -> None:
+    expected = pd.DataFrame({"amount": [100.0], "balance": [100.0]})
+    paths = _write_samples_and_info(tmp_path, expected, cat_col_idx=[], target_col_idx=[0])
+    changed = expected.assign(amount=103.33)
+    _compare_samples(changed, *paths, fixture_key="berka")
+    with pytest.raises(AssertionError):
+        _compare_samples(changed, *paths, fixture_key="diabetes")
+    with pytest.raises(AssertionError):
+        _compare_samples(expected.assign(balance=103.33), *paths, fixture_key="berka")
+    with pytest.raises(AssertionError):
+        _compare_samples(expected.assign(amount=104.0), *paths, fixture_key="berka")
 
 
 def test_compare_samples_classification_target_is_exact(tmp_path: Path) -> None:
