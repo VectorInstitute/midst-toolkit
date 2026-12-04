@@ -40,6 +40,10 @@ class ClavaDDPMDiffusionConfig(BaseModel):
     weight_decay: float
     scheduler: SchedulerType
     data_split_ratios: list[float] = [0.7, 0.2, 0.1]
+    label_encoders_path: str | None = None
+    categorical_values_are_encoded: bool = False
+    label_encoder_column_mapping: dict[str, str] | None = None
+    data_split_random_state: int = 42
 
     @model_validator(mode="after")
     def validate_data_split_ratios(self) -> Self:

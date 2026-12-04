@@ -1,0 +1,12 @@
+**/__pycache__/**
+*.pyc
+
+data/*
+
+wandb/
+synthetic/
+workspace/
+debug/
+tabdiff/result/
+
+**/ckpt/*
