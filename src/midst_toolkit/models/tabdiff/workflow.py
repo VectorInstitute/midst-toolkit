@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -24,9 +23,7 @@ from midst_toolkit.common.random import set_all_random_seeds
 
 SEED = 0
 PACKAGE_DIR = Path(__file__).resolve().parent
-SHIPPED_CONFIG = PACKAGE_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"
-# Top-level names that come from PACKAGE_DIR, not from the repository root.
-VENDORED_MODULES = ("tabdiff", "src", "utils_train", "process_dataset")
+SHIPPED_CONFIG = PACKAGE_DIR / "configs" / "tabdiff_configs.toml"
 
 MAGIC_URL = "https://archive.ics.uci.edu/static/public/159/magic+gamma+telescope.zip"
 MAGIC_MEMBER = "magic04.data"
@@ -80,45 +77,6 @@ def make_loader(dataset: Dataset, batch_size: int, seed: int = SEED) -> DataLoad
     return DataLoader(dataset, batch_size=batch_size, shuffle=True, num_workers=0, generator=generator)
 
 
-def _module_locations(module: Any) -> list[Path]:
-    file = getattr(module, "__file__", None)
-    if file:
-        return [Path(file).resolve()]
-    return [Path(entry).resolve() for entry in getattr(module, "__path__", [])]
-
-
-def _is_under_package(module: Any) -> bool:
-    locations = _module_locations(module)
-    return bool(locations) and all(PACKAGE_DIR in location.parents for location in locations)
-
-
-def activate_package_imports() -> None:
-    """Import the vendored TabDiff modules from ``PACKAGE_DIR`` and verify where they came from.
-
-    ``sys.path`` changes do not replace a module that is already cached. If a vendored name is
-    already loaded from another location, this raises ``RuntimeError``. Run in a fresh process.
-    """
-    for name in VENDORED_MODULES:
-        loaded = sys.modules.get(name)
-        if loaded is not None and not _is_under_package(loaded):
-            raise RuntimeError(
-                f"module {name!r} is already loaded from {_module_locations(loaded)}; run in a fresh process"
-            )
-    package = str(PACKAGE_DIR)
-    if package not in sys.path:
-        sys.path.insert(0, package)
-    import process_dataset  # noqa: F401, PLC0415
-    import tabdiff.trainer  # noqa: F401, PLC0415
-    import utils_train  # noqa: F401, PLC0415
-
-    import src  # noqa: F401, PLC0415
-
-    for name in VENDORED_MODULES:
-        module = sys.modules[name]
-        if not _is_under_package(module):
-            raise RuntimeError(f"module {name!r} resolved to {_module_locations(module)}, not under {PACKAGE_DIR}")
-
-
 def fetch_magic(dest_dir: Path) -> Path:
     """Download and extract ``magic04.data`` into ``dest_dir`` and return its path.
 
@@ -140,7 +98,7 @@ def fetch_magic(dest_dir: Path) -> Path:
 
 
 def magic_info(raw_path: Path) -> dict:
-    """Return the Info record that ``process_dataset`` reads for the Magic table (no header row)."""
+    """Return the Info record that preprocessing reads for the Magic table (no header row)."""
     return {
         "name": "magic",
         "task_type": "binclass",
@@ -157,31 +115,21 @@ def magic_info(raw_path: Path) -> dict:
 
 
 def process_table(work_dir: Path, dataset_name: str, info: dict) -> Path:
-    """Write ``data/Info/<dataset_name>.json`` and run ``process_data``. Return the processed directory.
+    """Write ``data/Info/<dataset_name>.json`` and run ``process_data``. Return the processed directory."""
+    from midst_toolkit.models.tabdiff.preprocessing import process_data  # noqa: PLC0415
 
-    ``process_data`` resolves ``data/Info`` relative to the working directory, so the working
-    directory is changed only for that call and restored afterwards.
-    """
-    activate_package_imports()
-    import process_dataset  # noqa: PLC0415
-
-    (work_dir / "data" / "Info").mkdir(parents=True, exist_ok=True)
+    info_dir = work_dir / "data" / "Info"
+    info_dir.mkdir(parents=True, exist_ok=True)
     # process_data writes its .npy and .csv outputs into data/<name> without creating it.
     (work_dir / "data" / dataset_name).mkdir(parents=True, exist_ok=True)
-    (work_dir / "data" / "Info" / f"{dataset_name}.json").write_text(json.dumps(info, indent=4))
-    previous = os.getcwd()
-    os.chdir(work_dir)
-    try:
-        process_dataset.process_data(dataset_name)
-    finally:
-        os.chdir(previous)
+    (info_dir / f"{dataset_name}.json").write_text(json.dumps(info, indent=4))
+    process_data(dataset_name, info_dir, work_dir)
     return work_dir / "data" / dataset_name
 
 
 def load_train_data(dataset_name: str, processed_dir: Path, info: dict) -> Any:
     """Return the TabDiff training dataset for a processed table, without dequantization."""
-    activate_package_imports()
-    from utils_train import TabDiffDataset  # noqa: PLC0415
+    from midst_toolkit.models.tabdiff.dataset import TabDiffDataset  # noqa: PLC0415
 
     return TabDiffDataset(
         dataset_name,
@@ -204,7 +152,7 @@ def load_shipped_config() -> dict:
 def configure_model(config: dict, train_data: Any) -> dict:
     """Set the data-dependent dimensions and the learnable per-column schedules.
 
-    ``tabdiff/main.py`` enables learnable per-column schedules unless asked not to.
+    The original training script enables learnable per-column schedules unless asked not to.
     """
     config["unimodmlp_params"]["d_numerical"] = train_data.d_numerical
     config["unimodmlp_params"]["categories"] = (train_data.categories + 1).tolist()
@@ -216,20 +164,22 @@ def configure_model(config: dict, train_data: Any) -> dict:
 def build_diffusion(config: dict, train_data: Any, device: torch.device) -> Any:
     """Build the denoiser and the unified diffusion process on ``device``."""
     from midst_toolkit.models.tabdiff.model import Model, UnifiedCtimeDiffusion, UniModMLP  # noqa: PLC0415
+    from midst_toolkit.models.tabdiff.utils import single_threaded_cpu  # noqa: PLC0415
 
-    backbone = UniModMLP(**config["unimodmlp_params"])
-    model = Model(backbone, **config["diffusion_params"]["edm_params"])
-    model.to(device)
-    diffusion = UnifiedCtimeDiffusion(
-        num_classes=train_data.categories,
-        num_numerical_features=train_data.d_numerical,
-        denoise_fn=model,
-        y_only_model=None,
-        **config["diffusion_params"],
-        device=device,
-    )
-    diffusion.to(device)
-    return diffusion
+    with single_threaded_cpu(device):
+        backbone = UniModMLP(**config["unimodmlp_params"])
+        model = Model(backbone, **config["diffusion_params"]["edm_params"])
+        model.to(device)
+        diffusion = UnifiedCtimeDiffusion(
+            num_classes=train_data.categories,
+            num_numerical_features=train_data.d_numerical,
+            denoise_fn=model,
+            y_only_model=None,
+            **config["diffusion_params"],
+            device=device,
+        )
+        diffusion.to(device)
+        return diffusion
 
 
 def build_trainer(
@@ -247,9 +197,8 @@ def build_trainer(
     sample_batch_size: int,
     ckpt_path: str | None = None,
 ) -> Any:
-    """Build the vendored ``Trainer``. ``train_cfg`` holds the ``train.main`` settings for this run."""
-    activate_package_imports()
-    from tabdiff.trainer import Trainer  # noqa: PLC0415
+    """Build the ``Trainer``. ``train_cfg`` holds the ``train.main`` settings for this run."""
+    from midst_toolkit.models.tabdiff.pipeline import Trainer  # noqa: PLC0415
 
     return Trainer(
         diffusion,

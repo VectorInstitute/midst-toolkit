@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import subprocess
+import sys
+import textwrap
 from pathlib import Path
 
 import numpy as np
@@ -117,9 +121,7 @@ def test_preprocess_matches_golden(scratch_dir: Path, fixture_key: str) -> None:
     _compare_preprocess(outputs, fixture.golden_dir / "preprocess")
 
 
-@pytest.mark.integration_test()
-@pytest.mark.parametrize("fixture_key", FIXTURE_KEYS)
-def test_train_and_sample_match_golden(scratch_dir: Path, fixture_key: str) -> None:
+def _check_train_and_sample_golden(scratch_dir: Path, fixture_key: str) -> None:
     fixture = golden_runner.FIXTURES[fixture_key]
     processed_dir = golden_runner.run_preprocess(scratch_dir, fixture)
     records, samples = golden_runner.run_train_and_sample(processed_dir, scratch_dir / "train", fixture)
@@ -128,6 +130,37 @@ def test_train_and_sample_match_golden(scratch_dir: Path, fixture_key: str) -> N
         samples,
         fixture.golden_dir / "sampling" / "samples.csv",
         fixture.golden_dir / "preprocess" / "info.json",
+    )
+
+
+@pytest.mark.integration_test()
+@pytest.mark.parametrize("fixture_key", FIXTURE_KEYS)
+def test_train_and_sample_match_golden(scratch_dir: Path, fixture_key: str) -> None:
+    _check_train_and_sample_golden(scratch_dir, fixture_key)
+
+
+@pytest.mark.integration_test()
+def test_berka_golden_with_four_caller_threads(tmp_path: Path) -> None:
+    """Match the frozen training and sampling protocol when a fresh caller starts with four CPU threads."""
+    script = textwrap.dedent(
+        """
+        import sys
+        from pathlib import Path
+        import torch
+
+        assert torch.get_num_threads() == 4
+        from tests.integration.models.tabdiff.test_golden import _check_train_and_sample_golden
+        assert torch.get_num_threads() == 4
+        _check_train_and_sample_golden(Path(sys.argv[1]), "berka")
+        assert torch.get_num_threads() == 4
+        """
+    )
+    env = {**os.environ, "OMP_NUM_THREADS": "4", "MKL_NUM_THREADS": "4", "OPENBLAS_NUM_THREADS": "4"}
+    subprocess.run(
+        [sys.executable, "-c", script, str(tmp_path)],
+        cwd=Path(__file__).resolve().parents[4],
+        env=env,
+        check=True,
     )
 
 

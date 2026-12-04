@@ -5,13 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 import torch
 
 
 def _tiny_trainer(tabdiff_dir: Path, tmp_path: Path):
-    from tabdiff.trainer import Trainer
-
     from midst_toolkit.models.tabdiff.model import Model, UnifiedCtimeDiffusion, UniModMLP
+    from midst_toolkit.models.tabdiff.pipeline import Trainer
 
     categories = np.array([3, 4], dtype=np.int64)
     d_numerical = 2
@@ -118,3 +118,30 @@ def test_to_ema_model_swaps_and_restores_modules(tabdiff_dir: Path, tmp_path: Pa
     assert trainer.diffusion._denoise_fn is original
     assert trainer.diffusion.num_schedule is original_num
     assert trainer.diffusion.cat_schedule is original_cat
+
+
+@pytest.mark.parametrize(("device", "expected_threads"), [("cpu", 1), ("cuda", 4)])
+def test_thread_policy_restores_on_training_and_sampling_errors(
+    tabdiff_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, device: str, expected_threads: int
+) -> None:
+    """Stop before the first device operation so both policies can be checked on a CPU machine."""
+    trainer = _tiny_trainer(tabdiff_dir, tmp_path)
+    trainer.device = torch.device(device)
+
+    def stop(*args, **kwargs) -> None:
+        assert torch.get_num_threads() == expected_threads
+        raise RuntimeError("stop at first operation")
+
+    monkeypatch.setattr(trainer.logger, "define_metric", stop, raising=False)
+    monkeypatch.setattr(trainer.diffusion, "sample_all", stop)
+    caller_threads = torch.get_num_threads()
+    try:
+        torch.set_num_threads(4)
+        with pytest.raises(RuntimeError, match="stop at first operation"):
+            trainer.run_loop()
+        assert torch.get_num_threads() == 4
+        with pytest.raises(RuntimeError, match="stop at first operation"):
+            trainer.sample_synthetic(1)
+        assert torch.get_num_threads() == 4
+    finally:
+        torch.set_num_threads(caller_threads)

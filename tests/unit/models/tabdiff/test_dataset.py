@@ -66,9 +66,7 @@ def processed_fixture(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> tuple[str, str, Path]:
     """Run process_data for one golden fixture; return (fixture_key, dataset_name, processed_dir)."""
-    import os
-
-    import process_dataset
+    from midst_toolkit.models.tabdiff.preprocessing import process_data
 
     fixture_key: str = request.param
     asset_dir, dataset_name = FIXTURE_ASSETS[fixture_key]
@@ -81,17 +79,12 @@ def processed_fixture(
     with open(info_dir / f"{dataset_name}.json", "w") as file:
         json.dump(info, file, indent=4)
 
-    previous = Path.cwd()
-    os.chdir(work_dir)
-    try:
-        process_dataset.process_data(dataset_name)
-    finally:
-        os.chdir(previous)
+    process_data(dataset_name, info_dir, work_dir)
     return fixture_key, dataset_name, work_dir / "data" / dataset_name
 
 
 def test_tabdiff_dataset_width_and_target_concat(processed_fixture: tuple[str, str, Path]) -> None:
-    import utils_train
+    from midst_toolkit.models.tabdiff import dataset as utils_train
 
     fixture_key, dataset_name, processed_dir = processed_fixture
     with open(processed_dir / "info.json") as file:
@@ -119,7 +112,7 @@ def test_tabdiff_dataset_width_and_target_concat(processed_fixture: tuple[str, s
 
 def test_binclass_target_is_concatenated_into_categorical_block(tabdiff_dir: Path, tmp_path: Path) -> None:
     """A binary target is prepended to the categorical block, not the numerical block."""
-    import utils_train
+    from midst_toolkit.models.tabdiff import dataset as utils_train
 
     n_train = 16
     n_test = 10
@@ -152,3 +145,39 @@ def test_binclass_target_is_concatenated_into_categorical_block(tabdiff_dir: Pat
     assert list(dataset.categories) == [2, 3]
     assert dataset.X.shape[1] == dataset.d_numerical + len(dataset.categories)
     assert len(dataset) == n_train
+
+
+def test_transform_cache_rebuilds_beside_legacy_pickle_and_reuses_result(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from midst_toolkit.models.tabdiff import dataset
+
+    # The pre-layout writer's key for Transformations(). The pickle names a removed module.
+    legacy = tmp_path / (
+        "cache__0__None__None__None__None__None__default__None__0.0__None__None__"
+        "c923e00ef36e23204e4f128bdd36fd2b.pickle"
+    )
+    legacy_contents = b"csrc.data\nTransformations\n."
+    legacy.write_bytes(legacy_contents)
+    raw = dataset.Dataset(
+        X_num=None,
+        X_cat={"train": np.array([["b"], ["a"]])},
+        y={"train": np.array([0, 1])},
+        int_col_idx_wrt_num=[],
+        y_info={},
+        task_type=dataset.TaskType.BINCLASS,
+        n_classes=2,
+    )
+    settings = dataset.Transformations()
+
+    rebuilt = dataset.transform_dataset(raw, settings, tmp_path)
+    np.testing.assert_array_equal(rebuilt.X_cat["train"], [[1], [0]])
+    assert len(set(tmp_path.glob("*.pickle")) - {legacy}) == 1
+
+    def fail_if_refit(*args, **kwargs):
+        pytest.fail("A cache hit must skip fitting the categorical encoder")
+
+    monkeypatch.setattr(dataset, "cat_encode", fail_if_refit)
+    cached = dataset.transform_dataset(raw, settings, tmp_path)
+    np.testing.assert_array_equal(cached.X_cat["train"], [[1], [0]])
+    assert legacy.read_bytes() == legacy_contents

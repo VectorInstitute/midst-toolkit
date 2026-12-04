@@ -1,23 +1,22 @@
 """Train TabDiff on the original UCI Magic telescope table and score sample quality.
 
 Magic is one of the datasets named in the upstream TabDiff README (adult, default,
-shoppers, magic, beijing, news). The file has no header row. The shipped Info JSON
+shoppers, magic, beijing, news). The file has no header row. The upstream Info JSON
 sets ``header`` to ``"infer"``, which drops the first observation, so this run sets
 ``header`` to null and keeps all 19,020 rows.
 
 The pytest case uses a short epoch budget so it can sit with the other integration
 tests. ``TABDIFF_MAGIC_EPOCHS`` and ``TABDIFF_MAGIC_SAMPLES`` raise that budget for
-a longer quality run. The training stack matches ``tabdiff/main.py``: the shipped
-TOML, then per-column learnable schedules.
+a longer quality run. The training stack uses the shipped TOML, then per-column
+learnable schedules.
 
 Seed 0 is applied with deterministic PyTorch algorithms, deterministic cuDNN, and
 a seeded loader generator. ``CUBLAS_WORKSPACE_CONFIG`` and ``PYTHONHASHSEED`` must
 be set before the process starts; the local runner exports both.
 
-Set ``TABDIFF_MAGIC_ARTIFACT_DIR`` to keep the run. The runner points it at
-``tests/integration/models/tabdiff/.magic``. That directory receives the processed
-table, the checkpoints TabDiff evaluates, the scored sample, the MIDST
-alpha-precision file, and TabDiff's density and C2ST scores.
+Set ``TABDIFF_MAGIC_ARTIFACT_DIR`` to keep the processed table, checkpoints, aligned
+real and synthetic rows, and MIDST alpha-precision scores. Artifact runs score the
+synthetic rows reloaded from the saved CSV.
 The plain pytest case leaves the variable unset and still uses a temporary directory.
 
 TD-B5 harness pins live in unmarked tests below. They exercise helpers with small
@@ -32,7 +31,6 @@ import os
 import pickle
 import shutil
 import time
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -43,10 +41,8 @@ import torch
 
 from midst_toolkit.models.tabdiff.workflow import (
     COLUMN_NAMES,
-    NUM_COL_IDX,
     SEED,
     InvalidLatentSamplesError,
-    activate_package_imports,
     align_tables,
     assert_magic_rows,
     assert_sample_frame,
@@ -64,7 +60,6 @@ from midst_toolkit.models.tabdiff.workflow import (
     sample_rejecting_invalid,
     score_alpha_naive,
     seed_everything,
-    to_jsonable,
     write_json,
 )
 from tests.integration.models.tabdiff.golden_runner import RecordingLogger
@@ -114,23 +109,14 @@ def _checkpoint_role(eval_checkpoint: Path | None) -> str:
     return "best_ema_model" if eval_checkpoint is not None else "final_live_weights"
 
 
-def _magic_run_plan(
-    *,
-    epochs: int | None = None,
-    num_samples: int | None = None,
-    artifact_dir: Path | None | object = ...,
-) -> dict[str, Any]:
+def _magic_run_plan() -> dict[str, Any]:
     """Resolve the short-default vs artifact plan without starting training."""
-    resolved_artifact = _artifact_dir() if artifact_dir is ... else artifact_dir  # type: ignore[assignment]
-    resolved_epochs = _epoch_budget() if epochs is None else epochs
-    resolved_samples = _sample_budget() if num_samples is None else num_samples
+    artifact_dir = _artifact_dir()
     return {
-        "epochs": resolved_epochs,
-        "num_samples": resolved_samples,
-        "artifact_dir": resolved_artifact,
-        "require_best_ema": resolved_artifact is not None,
-        "invoke_tabdiff_metrics": resolved_artifact is not None,
-        "checkpoint_role_without_ema": "final_live_weights",
+        "epochs": _epoch_budget(),
+        "num_samples": _sample_budget(),
+        "artifact_dir": artifact_dir,
+        "require_best_ema": artifact_dir is not None,
     }
 
 
@@ -217,58 +203,6 @@ def _assert_required_quality_outputs(scores: dict[str, Any]) -> None:
             raise AssertionError(f"quality metric {key} is not finite: {value}")
 
 
-def _assert_required_tabdiff_outputs(scores: dict[str, Any]) -> None:
-    for key in ("density", "c2st"):
-        if key not in scores:
-            raise AssertionError(f"missing required TabDiff metric {key}")
-    # Presence is the hard requirement; nested finiteness is checked for scalar leaves.
-    for key, value in scores.items():
-        if isinstance(value, (int, float, np.generic)) and not np.isfinite(float(value)):
-            raise AssertionError(f"TabDiff metric {key} is not finite: {value}")
-
-
-def _orchestrate_magic_post_train(
-    *,
-    plan: dict[str, Any],
-    eval_checkpoint: Path | None,
-    samples: pd.DataFrame,
-    quality_fn: Callable[[pd.DataFrame], dict[str, Any]],
-    tabdiff_metrics_fn: Callable[[pd.DataFrame], tuple[dict, dict]] | None,
-    eval_dir: Path | None = None,
-) -> dict[str, Any]:
-    """Exercise harness scoring control flow with injectable metric boundaries."""
-    role = _checkpoint_role(eval_checkpoint)
-    if plan["require_best_ema"] and eval_checkpoint is None:
-        raise FileNotFoundError("artifact plan requires a best_ema checkpoint before scoring")
-    if plan["invoke_tabdiff_metrics"]:
-        if tabdiff_metrics_fn is None:
-            raise RuntimeError("artifact plan requires a tabdiff_metrics_fn")
-        if eval_dir is None:
-            raise RuntimeError("artifact plan requires eval_dir for samples.csv persistence")
-        scored_samples = _samples_for_artifact_metrics(eval_dir, samples)
-        quality_scores = quality_fn(scored_samples)
-        tabdiff_scores, tabdiff_extras = tabdiff_metrics_fn(scored_samples)
-        _assert_required_quality_outputs(quality_scores)
-        _assert_required_tabdiff_outputs(tabdiff_scores)
-        return {
-            "checkpoint_role": role,
-            "quality_scores": quality_scores,
-            "tabdiff_scores": tabdiff_scores,
-            "tabdiff_extras": tabdiff_extras,
-            "scored_samples": scored_samples,
-        }
-    assert_sample_frame(samples, num_samples=plan["num_samples"])
-    quality_scores = quality_fn(samples)
-    _assert_required_quality_outputs(quality_scores)
-    return {
-        "checkpoint_role": role,
-        "quality_scores": quality_scores,
-        "tabdiff_scores": None,
-        "tabdiff_extras": None,
-        "scored_samples": samples,
-    }
-
-
 def _train_and_sample(
     processed: Path,
     info: dict,
@@ -329,52 +263,21 @@ def _train_and_sample(
     return samples, logger.records, device, eval_checkpoint
 
 
-def _tabdiff_metrics(
-    real_csv: Path,
-    test_csv: Path,
-    info: dict,
-    samples: pd.DataFrame,
-    device: torch.device,
-) -> tuple[dict, dict]:
-    """Score one synthetic table the way TabDiff ``--mode test`` does, once."""
-    activate_package_imports()
-    from tabdiff.metrics import TabMetrics
-
-    metrics = TabMetrics(
-        str(real_csv),
-        str(test_csv),
-        None,
-        info,
-        device,
-        ["density", "c2st"],
-    )
-    scores, extras = metrics.evaluate(samples)
-    printable = {key: to_jsonable(value) for key, value in scores.items()}
-    print(f"tabdiff_metrics={printable}", flush=True)
-    return scores, extras
-
-
 def _write_artifacts(
     artifact_dir: Path,
     processed: Path,
     eval_checkpoint: Path | None,
     real_rows: pd.DataFrame,
-    samples: pd.DataFrame,
     scores: dict[str, float],
     device: torch.device,
     epochs: int,
     num_samples: int,
     first_loss: float,
     last_loss: float,
-    tabdiff_scores: dict,
-    tabdiff_extras: dict,
 ) -> None:
     shutil.copytree(processed, artifact_dir / "processed")
     eval_dir = artifact_dir / "eval"
-    eval_dir.mkdir(parents=True, exist_ok=True)
     real_rows.to_csv(eval_dir / "real_rows.csv", index=False)
-    # samples.csv may already exist from the reload-scoring boundary; rewrite for consistency.
-    samples.to_csv(eval_dir / "samples.csv", index=False)
     write_json(
         eval_dir / "quality.json",
         {
@@ -389,14 +292,6 @@ def _write_artifacts(
             "scores": {key: float(value) for key, value in scores.items()},
         },
     )
-    tabdiff_dir = eval_dir / "tabdiff"
-    tabdiff_dir.mkdir(exist_ok=True)
-    write_json(tabdiff_dir / "metrics.json", tabdiff_scores)
-    for name, extra in tabdiff_extras.items():
-        if isinstance(extra, pd.DataFrame):
-            extra.to_csv(tabdiff_dir / f"{name}.csv", index=False)
-        else:
-            write_json(tabdiff_dir / f"{name}.json", extra)
 
 
 def _toy_magic_frame(*, length_value: float = 1.0, label: str = "g") -> pd.DataFrame:
@@ -407,7 +302,7 @@ def _toy_magic_frame(*, length_value: float = 1.0, label: str = "g") -> pd.DataF
 
 
 # ---------------------------------------------------------------------------
-# TD-B5: cheap unmarked harness pins (no UCI training, no Magic env overrides)
+# TD-B5: cheap unmarked harness pins (no UCI training)
 # ---------------------------------------------------------------------------
 
 
@@ -424,7 +319,7 @@ def test_seed_enables_strict_deterministic_algorithms() -> None:
         _restore_deterministic_settings(*previous)
 
 
-def test_default_magic_plan_is_short_budget_without_expensive_metrics() -> None:
+def test_default_magic_plan_uses_short_budget_and_final_live_weights() -> None:
     for key in ("TABDIFF_MAGIC_EPOCHS", "TABDIFF_MAGIC_SAMPLES", "TABDIFF_MAGIC_ARTIFACT_DIR"):
         assert key not in os.environ
     plan = _magic_run_plan()
@@ -432,34 +327,7 @@ def test_default_magic_plan_is_short_budget_without_expensive_metrics() -> None:
     assert plan["num_samples"] == DEFAULT_SAMPLES == 128
     assert plan["artifact_dir"] is None
     assert plan["require_best_ema"] is False
-    assert plan["invoke_tabdiff_metrics"] is False
-    assert plan["checkpoint_role_without_ema"] == "final_live_weights"
-
-    expensive_calls: list[str] = []
-
-    def quality_fn(frame: pd.DataFrame) -> dict[str, Any]:
-        return {
-            "delta_precision_alpha_naive": 0.5,
-            "delta_coverage_beta_naive": 0.4,
-        }
-
-    def tabdiff_fn(frame: pd.DataFrame) -> tuple[dict, dict]:
-        expensive_calls.append("density/c2st")
-        return {"density": 1.0, "c2st": 1.0}, {}
-
-    # Keep the env-derived budget above; use a one-row fake only for orchestration.
-    fake_plan = dict(plan)
-    fake_plan["num_samples"] = 1
-    result = _orchestrate_magic_post_train(
-        plan=fake_plan,
-        eval_checkpoint=None,
-        samples=_toy_magic_frame(),
-        quality_fn=quality_fn,
-        tabdiff_metrics_fn=tabdiff_fn,
-    )
-    assert result["checkpoint_role"] == "final_live_weights"
-    assert expensive_calls == []
-    assert result["tabdiff_scores"] is None
+    assert _checkpoint_role(None) == "final_live_weights"
 
 
 def test_artifact_missing_best_ema_fails_before_sampling(tmp_path: Path) -> None:
@@ -474,20 +342,6 @@ def test_artifact_missing_best_ema_fails_before_sampling(tmp_path: Path) -> None
         _select_eval_checkpoint(ckpt_dir, require_best_ema=True)
         pretend_sample_and_score()
     assert sampled["called"] is False
-
-    plan = _magic_run_plan(artifact_dir=tmp_path / "artifacts")
-    with pytest.raises(FileNotFoundError, match="best_ema"):
-        _orchestrate_magic_post_train(
-            plan=plan,
-            eval_checkpoint=None,
-            samples=_toy_magic_frame(),
-            quality_fn=lambda frame: {
-                "delta_precision_alpha_naive": 0.5,
-                "delta_coverage_beta_naive": 0.5,
-            },
-            tabdiff_metrics_fn=lambda frame: ({"density": 1.0, "c2st": 1.0}, {}),
-            eval_dir=tmp_path / "eval",
-        )
 
     (ckpt_dir / "best_ema_model_1.0_1.pt").write_bytes(b"a")
     (ckpt_dir / "best_ema_model_1.1_2.pt").write_bytes(b"b")
@@ -568,47 +422,73 @@ def test_reject_invalid_and_sanitized_latent_rows_before_inverse() -> None:
         assert_sample_frame(bad_frame, num_samples=1)
 
 
-def test_artifact_scoring_uses_reloaded_samples_csv(tmp_path: Path) -> None:
-    eval_dir = tmp_path / "eval"
-    good = _toy_magic_frame(length_value=2.5)
-    reloaded = _samples_for_artifact_metrics(eval_dir, good)
-    good.iloc[0, 0] = np.nan  # in-memory table diverges after persist
+@pytest.mark.parametrize(
+    ("requested", "generated"),
+    [(2, 2), (3, 3), (3, 2)],
+    ids=["two-generated-two-real", "three-generated-two-real", "wrong-generated-count"],
+)
+def test_artifact_scoring_uses_reloaded_samples_csv(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, requested: int, generated: int
+) -> None:
+    artifact_dir = tmp_path / "artifacts"
+    eval_dir = artifact_dir / "eval"
+    sample_path = eval_dir / "samples.csv"
+    monkeypatch.setenv("TABDIFF_MAGIC_EPOCHS", "1")
+    monkeypatch.setenv("TABDIFF_MAGIC_SAMPLES", str(requested))
+    monkeypatch.setenv("TABDIFF_MAGIC_ARTIFACT_DIR", str(artifact_dir))
 
-    def quality_fn(frame: pd.DataFrame) -> dict[str, Any]:
-        numeric = frame.iloc[:, NUM_COL_IDX].to_numpy(dtype=float)
-        if not np.isfinite(numeric).all():
-            raise ValueError("nonfinite numeric sample values")
-        return {
-            "delta_precision_alpha_naive": 0.6,
-            "delta_coverage_beta_naive": 0.3,
-        }
+    processed = tmp_path / "processed"
+    processed.mkdir()
+    (processed / "info.json").write_text("{}")
+    real = pd.concat([_toy_magic_frame(label=label) for label in ("g", "h")], ignore_index=True)
+    real.to_csv(processed / "train.csv", index=False)
+    samples = pd.concat([_toy_magic_frame(length_value=i + 0.12345678) for i in range(generated)], ignore_index=True)
+    samples[COLUMN_NAMES[0]] = samples[COLUMN_NAMES[0]].astype("float32")
+    expected_bytes = samples.iloc[:2].to_csv(index=False).encode()
+    checkpoint = artifact_dir / "best_ema_model_1.0_1.pt"
+    records = [{"epoch": 1, "loss/total_loss": 1.0}]
 
-    def tabdiff_fn(frame: pd.DataFrame) -> tuple[dict, dict]:
-        numeric = frame.iloc[:, NUM_COL_IDX].to_numpy(dtype=float)
-        if not np.isfinite(numeric).all():
-            raise ValueError("nonfinite numeric sample values")
-        return {"density": 0.1, "c2st": 0.3}, {"detail": {"ok": True}}
-
-    with pytest.raises(ValueError, match="nonfinite"):
-        quality_fn(good)
-    with pytest.raises(ValueError, match="nonfinite"):
-        tabdiff_fn(good)
-
-    plan = _magic_run_plan(artifact_dir=tmp_path / "artifacts")
-    # Reuse the already-written CSV directory; orchestration persists again from a clean frame.
-    clean = _toy_magic_frame(length_value=2.5)
-    result = _orchestrate_magic_post_train(
-        plan=plan,
-        eval_checkpoint=tmp_path / "best_ema_model_1.0_1.pt",
-        samples=clean,
-        quality_fn=quality_fn,
-        tabdiff_metrics_fn=tabdiff_fn,
-        eval_dir=eval_dir,
+    monkeypatch.setattr(f"{__name__}.fetch_magic", lambda dest: dest / "magic04.data")
+    monkeypatch.setattr(f"{__name__}.process_table", lambda *args: processed)
+    monkeypatch.setattr(f"{__name__}.assert_magic_rows", lambda path: None)
+    monkeypatch.setattr(
+        f"{__name__}._train_and_sample",
+        lambda *args, **kwargs: (samples, records, torch.device("cpu"), checkpoint),
     )
-    assert float(result["scored_samples"].iloc[0, 0]) == 2.5
-    assert float(reloaded.iloc[0, 0]) == 2.5
-    _assert_required_quality_outputs(result["quality_scores"])
-    _assert_required_tabdiff_outputs(result["tabdiff_scores"])
+
+    writes = []
+    to_csv = pd.DataFrame.to_csv
+
+    def track_csv(frame, path, **kwargs):
+        if path == sample_path:
+            writes.append(path)
+        return to_csv(frame, path, **kwargs)
+
+    monkeypatch.setattr(pd.DataFrame, "to_csv", track_csv)
+
+    def score(train: pd.DataFrame, frame: pd.DataFrame) -> dict[str, float]:
+        pd.testing.assert_frame_equal(train, real)
+        assert sample_path.read_bytes() == expected_bytes
+        # CSV reload promotes the generated float32 column to float64.
+        pd.testing.assert_frame_equal(frame, pd.read_csv(sample_path), check_exact=True)
+        return {"delta_precision_alpha_naive": 0.6, "delta_coverage_beta_naive": 0.3}
+
+    monkeypatch.setattr(f"{__name__}.score_alpha_naive", score)
+    if requested != generated:
+        with pytest.raises(RuntimeError, match=f"expected {requested} sample rows, got {generated}"):
+            test_magic_short_train_and_alpha_precision(tmp_path)
+        assert writes == []
+        return
+
+    test_magic_short_train_and_alpha_precision(tmp_path)
+    assert writes == [sample_path]
+    assert sample_path.read_bytes() == expected_bytes
+    quality = json.loads((eval_dir / "quality.json").read_text())
+    assert quality["samples"] == requested
+    assert quality["checkpoint"] == checkpoint.name
+    assert quality["scores"] == {"delta_precision_alpha_naive": 0.6, "delta_coverage_beta_naive": 0.3}
+    assert len(pd.read_csv(eval_dir / "real_rows.csv")) == len(real)
+    assert not (eval_dir / "tabdiff").exists()
 
 
 def test_safe_cleanup_refuses_protected_magic_paths(tmp_path: Path) -> None:
@@ -679,61 +559,29 @@ def test_magic_short_train_and_alpha_precision(tmp_path: Path) -> None:
 
     real_rows, scored_samples = align_tables(train_csv, samples)
 
-    def quality_fn(frame: pd.DataFrame) -> dict[str, float]:
-        return score_alpha_naive(train_csv, frame)
-
     if artifact_dir is not None:
-        eval_dir = artifact_dir / "eval"
-        eval_dir.mkdir(parents=True, exist_ok=True)
-
-        def tabdiff_fn(frame: pd.DataFrame) -> tuple[dict, dict]:
-            return _tabdiff_metrics(
-                processed / "train.csv",
-                processed / "test.csv",
-                info,
-                frame,
-                device,
-            )
-
-        result = _orchestrate_magic_post_train(
-            plan=plan,
-            eval_checkpoint=eval_checkpoint,
-            samples=scored_samples,
-            quality_fn=quality_fn,
-            tabdiff_metrics_fn=tabdiff_fn,
-            eval_dir=eval_dir,
-        )
-        scores = result["quality_scores"]
+        scored_samples = _samples_for_artifact_metrics(artifact_dir / "eval", scored_samples)
+    scores = score_alpha_naive(train_csv, scored_samples)
+    _assert_required_quality_outputs(scores)
+    if artifact_dir is not None:
         _write_artifacts(
             artifact_dir,
             processed,
             eval_checkpoint,
             real_rows,
-            result["scored_samples"],
             scores,
             device,
             epochs,
             num_samples,
             float(epoch_rows[0]["loss/total_loss"]),
             float(epoch_rows[-1]["loss/total_loss"]),
-            result["tabdiff_scores"],
-            result["tabdiff_extras"],
         )
-    else:
-        result = _orchestrate_magic_post_train(
-            plan=plan,
-            eval_checkpoint=eval_checkpoint,
-            samples=samples,
-            quality_fn=quality_fn,
-            tabdiff_metrics_fn=None,
-        )
-        scores = result["quality_scores"]
     alpha = scores["delta_precision_alpha_naive"]
     beta = scores["delta_coverage_beta_naive"]
     checkpoint_name = eval_checkpoint.name if eval_checkpoint is not None else "final_live_weights"
     print(
         f"device={device} epochs={epochs} samples={num_samples} checkpoint={checkpoint_name} "
-        f"role={result['checkpoint_role']} "
+        f"role={_checkpoint_role(eval_checkpoint)} "
         f"first_loss={epoch_rows[0]['loss/total_loss']} last_loss={epoch_rows[-1]['loss/total_loss']} "
         f"alpha_precision={alpha} beta_recall={beta}"
     )

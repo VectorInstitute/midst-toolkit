@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from midst_toolkit.models.tabdiff.workflow import PACKAGE_DIR, activate_package_imports
+from midst_toolkit.models.tabdiff.workflow import PACKAGE_DIR
 
 
 ASSETS_ROOT = Path(__file__).resolve().parents[3] / "integration" / "assets"
@@ -21,7 +21,6 @@ FIXTURE_ASSETS: dict[str, tuple[Path, str]] = {
 
 @pytest.fixture(scope="module")
 def tabdiff_dir() -> Path:
-    activate_package_imports()
     return PACKAGE_DIR
 
 

@@ -13,9 +13,45 @@ from midst_toolkit.common.random import set_all_random_seeds, unset_all_random_s
 
 @pytest.fixture
 def process_dataset(tabdiff_dir: Path):
-    import process_dataset
+    from midst_toolkit.models.tabdiff import preprocessing as process_dataset
 
     return process_dataset
+
+
+def test_process_data_resolves_relative_info_and_split_paths(
+    process_dataset, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import json
+
+    caller = tmp_path / "caller"
+    info_dir = caller / "Info"
+    info_dir.mkdir(parents=True)
+    data_dir = tmp_path / "work"
+    processed = data_dir / "data" / "toy"
+    processed.mkdir(parents=True)
+    split_values = {"train": 10, "test": 20, "val": 30}
+    for split, value in split_values.items():
+        (data_dir / f"{split}.csv").write_text(f"feature,target\n{value},1\n")
+
+    info = {
+        "data_path": "train.csv",
+        "test_path": "test.csv",
+        "val_path": "val.csv",
+        "file_type": "csv",
+        "header": 0,
+        "column_names": ["feature", "target"],
+        "num_col_idx": [0],
+        "cat_col_idx": [],
+        "target_col_idx": [1],
+        "task_type": "regression",
+    }
+    (info_dir / "toy.json").write_text(json.dumps(info))
+    monkeypatch.chdir(caller)
+    process_dataset.process_data("toy", Path("Info"), data_dir)
+
+    assert Path.cwd() == caller
+    for split, value in split_values.items():
+        np.testing.assert_array_equal(np.load(processed / f"X_num_{split}.npy"), [[value]])
 
 
 def test_get_column_name_mapping_inverse_round_trip(process_dataset) -> None:
@@ -96,7 +132,6 @@ def test_train_val_test_split_increments_seed_when_train_misses_a_category(proce
 def test_process_data_with_test_path_does_not_resplit(process_dataset, fixture_key: str, tmp_path: Path) -> None:
     """When test_path is supplied, membership must come from the provided files."""
     import json
-    import os
 
     from tests.unit.models.tabdiff.conftest import FIXTURE_ASSETS, load_asset_info
 
@@ -115,12 +150,7 @@ def test_process_data_with_test_path_does_not_resplit(process_dataset, fixture_k
     expected_train = pd.read_csv(train_csv)
     expected_test = pd.read_csv(test_csv)
 
-    previous = Path.cwd()
-    os.chdir(work_dir)
-    try:
-        process_dataset.process_data(dataset_name)
-    finally:
-        os.chdir(previous)
+    process_dataset.process_data(dataset_name, info_dir, work_dir)
 
     out_train = pd.read_csv(work_dir / "data" / dataset_name / "train.csv")
     out_test = pd.read_csv(work_dir / "data" / dataset_name / "test.csv")
@@ -152,7 +182,7 @@ def test_normalize_fits_quantile_on_train_only(tabdiff_dir: Path) -> None:
     """Quantile transform must fit on train; fitting on train+test changes quantiles_."""
     from sklearn.preprocessing import QuantileTransformer
 
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     train = np.linspace(0.0, 1.0, 30, dtype=np.float64).reshape(-1, 1)
     # Interior points that pull quantiles if incorrectly included in fit.
@@ -189,7 +219,7 @@ def test_normalize_fits_quantile_on_train_only(tabdiff_dir: Path) -> None:
 
 def test_quantile_inverse_round_trip_within_tolerance(tabdiff_dir: Path) -> None:
     """Quantile transform is not bit-exact invertible; recover within a documented tolerance."""
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     rng = np.random.default_rng(0)
     train = rng.normal(size=(60, 2))
@@ -209,7 +239,7 @@ def test_quantile_inverse_round_trip_within_tolerance(tabdiff_dir: Path) -> None
 
 def test_cat_encode_fits_on_train_unknown_gets_extra_code(tabdiff_dir: Path) -> None:
     """Ordinal encoding fits on train; unseen test categories become max(train)+1."""
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     X = {
         "train": np.array([["a"], ["b"], ["a"]], dtype=object),
@@ -225,7 +255,7 @@ def test_cat_encode_fits_on_train_unknown_gets_extra_code(tabdiff_dir: Path) -> 
 
 def test_prefitted_label_encoder_pickle_keeps_codes(tabdiff_dir: Path, asset_dir: Path) -> None:
     """Loaded LabelEncoder pickle keyed by column name: transform keeps codes (1 -> 1)."""
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     names = ["trans_type", "operation", "k_symbol", "bank"]
     encoders = tabdiff_data.load_label_encoders_pickle(
@@ -249,7 +279,7 @@ def test_prefitted_label_encoder_pickle_keeps_codes(tabdiff_dir: Path, asset_dir
 
 def test_diabetes_test_pickle_densifies_sparse_codes(tabdiff_dir: Path, diabetes_asset_dir: Path) -> None:
     """Fixture-local diabetes vocab is a sparse mother subset; transform densifies, inverse restores."""
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     # weight classes_ are [1, 3, 8, 9] in diabetes_test.pkl → dense 0..3
     names = ["weight_categorical", "age_categorical"]
@@ -288,7 +318,7 @@ def test_category_encoder_kwargs_resolves_relative_pickle_path(
     """Relative label_encoders_path is resolved against dataset_path or its parent."""
     import shutil
 
-    import utils_train
+    from midst_toolkit.models.tabdiff import dataset as utils_train
 
     dataset_dir = tmp_path / "data" / "trans"
     dataset_dir.mkdir(parents=True)
@@ -314,9 +344,8 @@ def test_category_encoder_kwargs_resolves_relative_pickle_path(
 def test_category_encoder_kwargs_missing_relative_falls_back_then_load_fails(
     tabdiff_dir: Path, tmp_path: Path
 ) -> None:
-    import utils_train
-
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as utils_train
 
     dataset_dir = tmp_path / "data" / "trans"
     dataset_dir.mkdir(parents=True)
@@ -333,7 +362,6 @@ def test_category_encoder_kwargs_missing_relative_falls_back_then_load_fails(
 
 def test_require_supplied_splits_rejects_missing_test_path(process_dataset, asset_dir: Path, tmp_path: Path) -> None:
     import json
-    import os
 
     from tests.unit.models.tabdiff.conftest import load_asset_info
 
@@ -346,17 +374,12 @@ def test_require_supplied_splits_rejects_missing_test_path(process_dataset, asse
     info["require_supplied_splits"] = True
     with open(info_dir / "trans.json", "w") as file:
         json.dump(info, file, indent=4)
-    previous = Path.cwd()
-    os.chdir(work_dir)
-    try:
-        with pytest.raises(ValueError, match="require_supplied_splits"):
-            process_dataset.process_data("trans")
-    finally:
-        os.chdir(previous)
+    with pytest.raises(ValueError, match="require_supplied_splits"):
+        process_dataset.process_data("trans", info_dir, work_dir)
 
 
 def test_load_label_encoders_pickle_missing_file(tabdiff_dir: Path, tmp_path: Path) -> None:
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     with pytest.raises(FileNotFoundError, match="label_encoders_path does not exist"):
         tabdiff_data.load_label_encoders_pickle(str(tmp_path / "missing.pkl"), ["bank"])
@@ -365,7 +388,7 @@ def test_load_label_encoders_pickle_missing_file(tabdiff_dir: Path, tmp_path: Pa
 def test_load_label_encoders_pickle_rejects_non_dict(tabdiff_dir: Path, tmp_path: Path) -> None:
     import pickle
 
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     path = tmp_path / "not_a_dict.pkl"
     with path.open("wb") as handle:
@@ -375,7 +398,7 @@ def test_load_label_encoders_pickle_rejects_non_dict(tabdiff_dir: Path, tmp_path
 
 
 def test_load_label_encoders_pickle_missing_column_key(tabdiff_dir: Path, asset_dir: Path) -> None:
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     with pytest.raises(ValueError, match="missing encoders for columns"):
         tabdiff_data.load_label_encoders_pickle(
@@ -428,16 +451,9 @@ def test_process_data_raw_numeric_missing_token_raises_before_replacement(
 
     Replacement of exact '?' never runs because the failure is earlier in process_data.
     """
-    import os
-
     work_dir = _write_missing_token_workspace(tmp_path, num_token=token, cat_token=None)
-    previous = Path.cwd()
-    os.chdir(work_dir)
-    try:
-        with pytest.raises(TypeError, match="not all arguments converted during string formatting"):
-            process_dataset.process_data("tok")
-    finally:
-        os.chdir(previous)
+    with pytest.raises(TypeError, match="not all arguments converted during string formatting"):
+        process_dataset.process_data("tok", work_dir / "data" / "Info", work_dir)
 
 
 @pytest.mark.xfail(
@@ -447,15 +463,8 @@ def test_process_data_raw_numeric_missing_token_raises_before_replacement(
 )
 def test_process_data_numeric_question_mark_desired_stores_nan(process_dataset, tmp_path: Path) -> None:
     """Desired contract (not current behavior): row kept; numerical cell stored as NaN."""
-    import os
-
     work_dir = _write_missing_token_workspace(tmp_path, num_token="?", cat_token=None)
-    previous = Path.cwd()
-    os.chdir(work_dir)
-    try:
-        process_dataset.process_data("tok")
-    finally:
-        os.chdir(previous)
+    process_dataset.process_data("tok", work_dir / "data" / "Info", work_dir)
 
     x_num = np.load(work_dir / "data" / "tok" / "X_num_train.npy")
     assert x_num.shape[0] == 20
@@ -465,15 +474,8 @@ def test_process_data_numeric_question_mark_desired_stores_nan(process_dataset, 
 
 def test_process_data_categorical_question_mark_becomes_literal_nan(process_dataset, tmp_path: Path) -> None:
     """Categorical '?' on a string/object column becomes the literal string 'nan'; row kept."""
-    import os
-
     work_dir = _write_missing_token_workspace(tmp_path, num_token=None, cat_token="?")
-    previous = Path.cwd()
-    os.chdir(work_dir)
-    try:
-        process_dataset.process_data("tok")
-    finally:
-        os.chdir(previous)
+    process_dataset.process_data("tok", work_dir / "data" / "Info", work_dir)
 
     x_cat = np.load(work_dir / "data" / "tok" / "X_cat_train.npy", allow_pickle=True)
     x_num = np.load(work_dir / "data" / "tok" / "X_num_train.npy")

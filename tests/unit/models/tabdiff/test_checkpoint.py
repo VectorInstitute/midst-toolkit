@@ -93,7 +93,7 @@ class _RecordingLogger:
 
 
 def _make_trainer(diffusion, categories, d_numerical, tmp_path: Path, **overrides):
-    from tabdiff.trainer import Trainer
+    from midst_toolkit.models.tabdiff.pipeline import Trainer
 
     device = torch.device("cpu")
     x = torch.randn(4, d_numerical + len(categories), device=device)
@@ -158,7 +158,7 @@ def test_checkpoint_bundle_requires_denoiser_and_schedules(tabdiff_dir: Path, tm
 
 def test_short_train_writes_model_ckpt_when_check_val_every_fires(tabdiff_dir: Path, tmp_path: Path) -> None:
     """best_* requires epoch>4000; short runs only get model_{epoch}.pt on check_val_every."""
-    from tabdiff.trainer import Trainer
+    from midst_toolkit.models.tabdiff.pipeline import Trainer
 
     device = torch.device("cpu")
     diffusion, categories, d_numerical = _tiny_diffusion(device)

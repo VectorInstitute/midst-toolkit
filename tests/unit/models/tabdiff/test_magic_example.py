@@ -2,8 +2,7 @@
 
 Constant and metadata pins check the shared TabDiff workflow values directly. Behavioral
 pins exercise checkpoint selection, bundle round trips, invalid-latent rejection, and output
-refusal with small fakes. Import-origin pins run in fresh subprocesses because the vendored
-``tabdiff`` / ``src`` modules are process-global.
+refusal with small fakes. One pin checks that importing the example does not change ``sys.path``.
 """
 
 from __future__ import annotations
@@ -32,7 +31,6 @@ from midst_toolkit.models.tabdiff import workflow  # noqa: E402
 from midst_toolkit.models.tabdiff.config import load_config  # noqa: E402
 
 
-VENDORED = ("tabdiff", "src", "utils_train", "process_dataset")
 FORBIDDEN_IMPORT_ROOTS = {"pytest", "tests", "wandb"}
 
 
@@ -462,46 +460,6 @@ def test_importing_the_example_leaves_sys_path_and_vendored_modules_alone() -> N
     )
     assert result.returncode == 0, result.stderr
     assert "OK" in result.stdout
-
-
-def test_activation_loads_vendored_modules_from_the_package_directory() -> None:
-    result = _run_python(
-        """
-        import sys
-        from pathlib import Path
-        from midst_toolkit.models.tabdiff import workflow
-        workflow.activate_package_imports()
-        for name in ("tabdiff", "src", "utils_train", "process_dataset"):
-            module = sys.modules[name]
-            file = getattr(module, "__file__", None)
-            locations = [Path(file).resolve()] if file else [Path(p).resolve() for p in module.__path__]
-            assert all(workflow.PACKAGE_DIR in location.parents for location in locations), (name, locations)
-        assert "wandb" not in sys.modules
-        print("OK")
-        """
-    )
-    assert result.returncode == 0, result.stderr
-    assert "OK" in result.stdout
-
-
-def test_activation_refuses_a_vendored_module_cached_from_elsewhere() -> None:
-    result = _run_python(
-        """
-        import sys, types
-        fake = types.ModuleType("tabdiff")
-        fake.__file__ = "/nonexistent/elsewhere/tabdiff/__init__.py"
-        sys.modules["tabdiff"] = fake
-        from midst_toolkit.models.tabdiff import workflow
-        try:
-            workflow.activate_package_imports()
-        except RuntimeError as error:
-            print("REFUSED", error)
-        else:
-            raise SystemExit("cached module was not refused")
-        """
-    )
-    assert result.returncode == 0, result.stderr
-    assert "REFUSED" in result.stdout
 
 
 def test_module_entrypoint_resolves_the_namespace_subpackage() -> None:

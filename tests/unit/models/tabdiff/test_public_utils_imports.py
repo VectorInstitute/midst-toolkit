@@ -9,9 +9,7 @@ from pathlib import Path
 
 
 def test_public_utils_symbols_and_compatibility_aliases(tabdiff_dir: Path) -> None:
-    import utils_train
-    from tabdiff import trainer
-
+    from midst_toolkit.models.tabdiff import pipeline as trainer
     from midst_toolkit.models.tabdiff import utils as public_utils
 
     assert public_utils.split_num_cat_target.__module__ == "midst_toolkit.models.tabdiff.utils"
@@ -20,7 +18,7 @@ def test_public_utils_symbols_and_compatibility_aliases(tabdiff_dir: Path) -> No
 
     assert trainer.recover_data is public_utils.recover_data
     assert trainer.split_num_cat_target is public_utils.split_num_cat_target
-    assert utils_train.update_ema is public_utils.update_ema
+    assert trainer.update_ema is public_utils.update_ema
 
 
 def test_public_utils_import_without_vendored_sys_path() -> None:

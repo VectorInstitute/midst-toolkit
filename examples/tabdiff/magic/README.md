@@ -17,6 +17,8 @@ python -m examples.tabdiff.magic.train          # smoke profile (default)
 
 The verification profile is a flow check. It does not show that 200 epochs gives a converged or high-quality model. Recorded result (seed 0, one NVIDIA A40, 2026-12-03): training ran to 200 epoch records; raw total loss fell from 2.1372 to 1.4603 and EMA total loss from 2.0325 to 1.6954; the selected EMA checkpoint was epoch 182 (EMA loss 1.6688); the 128 samples had 102 `g` and 26 `h`. Naive alpha precision was 0.885, beta coverage 0.019, and authenticity 0.906. The low beta coverage shows limited coverage at this budget.
 
+The example selects CUDA when available and CPU otherwise. CPU model execution uses one PyTorch intra-op thread for reproducible training and sampling, then restores the caller’s thread count.
+
 The shipped configuration sets 8000 epochs. The example never runs that budget by default.
 
 ## Options
@@ -72,7 +74,7 @@ The run seeds Python, NumPy, and PyTorch with seed 0, enables strict determinist
 
 ## Imports
 
-The example imports the vendored `tabdiff`, `src`, `utils_train`, and `process_dataset` modules from `src/midst_toolkit/models/tabdiff/`. It checks each module's location after import. If one of those names is already loaded from another location, the run stops. Run the example in a fresh process.
+The example imports `midst_toolkit.models.tabdiff.workflow`. That module loads the dataset, the diffusion model, and the trainer through the package's public modules.
 
 ## Tests
 
@@ -80,7 +82,7 @@ The example imports the vendored `tabdiff`, `src`, `utils_train`, and `process_d
 pytest tests/unit/models/tabdiff/test_magic_example.py
 ```
 
-These tests are network-free. They check the shared constants and the Info record directly, budget defaults, deterministic settings, epoch records, block-best selection, bundle round trips, invalid-latent rejection, output refusal, configuration overrides, and import origins in fresh processes.
+These tests are network-free. They check the shared constants and the Info record directly, budget defaults, deterministic settings, epoch records, block-best selection, bundle round trips, invalid-latent rejection, output refusal, configuration overrides, and that importing the example does not change `sys.path`.
 
 ## Limits
 

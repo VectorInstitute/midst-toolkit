@@ -2,7 +2,7 @@
 
 xfail(strict=True) tests assert the corrected behavior. Removing the bug
 without removing the mark fails the run. The debugger pin is a normal test:
-process_dataset.py must not call pdb.
+preprocessing.py must not call pdb.
 See `.notes/tabdiff-DESIGN.md` section "Known bugs".
 """
 
@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import inspect
 import json
-import os
 from pathlib import Path
 
 import numpy as np
@@ -20,7 +19,7 @@ import pytest
 
 @pytest.fixture
 def process_dataset(tabdiff_dir: Path):
-    import process_dataset
+    from midst_toolkit.models.tabdiff import preprocessing as process_dataset
 
     return process_dataset
 
@@ -58,13 +57,8 @@ def test_column_info_stores_stats_on_each_column(process_dataset, tmp_path: Path
     with open(info_dir / f"{name}.json", "w") as file:
         json.dump(info, file)
 
-    previous = Path.cwd()
-    os.chdir(work_dir)
-    try:
-        os.makedirs(f"data/{name}", exist_ok=True)
-        process_dataset.process_data(name)
-    finally:
-        os.chdir(previous)
+    (work_dir / "data" / name).mkdir(parents=True, exist_ok=True)
+    process_dataset.process_data(name, info_dir, work_dir)
 
     with open(work_dir / "data" / name / "info.json") as file:
         written = json.load(file)
@@ -89,7 +83,7 @@ def test_process_dataset_has_no_debugger_breakpoints(process_dataset) -> None:
     raises=TypeError,
 )
 def test_dataset_from_csv_separates_features_and_records_task_type(tabdiff_dir: Path, tmp_path: Path) -> None:
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     frame = pd.DataFrame(
         {
@@ -123,7 +117,7 @@ def test_dataset_from_csv_separates_features_and_records_task_type(tabdiff_dir: 
     raises=UnboundLocalError,
 )
 def test_cat_encode_counter_returns_numeric_codes(tabdiff_dir: Path) -> None:
-    import src.data as tabdiff_data
+    from midst_toolkit.models.tabdiff import dataset as tabdiff_data
 
     encoded, converted_to_numeric = tabdiff_data.cat_encode(
         {

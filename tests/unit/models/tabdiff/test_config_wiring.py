@@ -13,7 +13,7 @@ from midst_toolkit.models.tabdiff.workflow import PACKAGE_DIR
 def _load_raw_config() -> dict:
     from midst_toolkit.models.tabdiff.config import load_config
 
-    return load_config(str(PACKAGE_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"))
+    return load_config(str(PACKAGE_DIR / "configs" / "tabdiff_configs.toml"))
 
 
 def test_load_config_wires_train_and_diffusion_from_toml(tabdiff_dir: Path) -> None:

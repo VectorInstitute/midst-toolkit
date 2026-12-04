@@ -10,7 +10,7 @@ from pathlib import Path
 from midst_toolkit.models.tabdiff.workflow import PACKAGE_DIR
 
 
-TOML_PATH = PACKAGE_DIR / "tabdiff" / "configs" / "tabdiff_configs.toml"
+TOML_PATH = PACKAGE_DIR / "configs" / "tabdiff_configs.toml"
 
 
 def test_public_config_import_without_vendored_sys_path() -> None:
@@ -60,33 +60,6 @@ def test_config_module_uses_stdlib_tomllib_not_tomli() -> None:
     assert "tomllib" in imported
     assert "tomli" not in imported
     assert "tomli_w" in imported
-
-
-def test_public_and_legacy_loaders_identical_dicts(tabdiff_dir: Path) -> None:
-    import src
-    from midst_toolkit.models.tabdiff.config import load_config
-
-    public = load_config(str(TOML_PATH))
-    legacy = src.load_config(str(TOML_PATH))
-    assert public == legacy
-
-
-def test_legacy_aliases_are_public_objects(tabdiff_dir: Path) -> None:
-    import src
-    import src.util as src_util
-    from midst_toolkit.models.tabdiff import config as public_config
-
-    assert public_config.load_config.__module__ == "midst_toolkit.models.tabdiff.config"
-    assert src.load_config is public_config.load_config
-    assert src.util.load_config is public_config.load_config
-    assert src_util.load_config is public_config.load_config
-    assert src.dump_config is public_config.dump_config
-    assert src.pack_config is public_config.pack_config
-    assert src.unpack_config is public_config.unpack_config
-    # Underscore names are not re-exported by src's star-import; pin via src.util.
-    assert src_util.dump_config is public_config.dump_config
-    assert src_util._CONFIG_NONE is public_config._CONFIG_NONE
-    assert src_util._replace is public_config._replace
 
 
 def test_nested_none_survives_pack_unpack() -> None:

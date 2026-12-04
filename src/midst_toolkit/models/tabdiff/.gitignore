@@ -2,12 +2,9 @@
 *.pyc
 
 data/*
-!/data/Info/
 
 wandb/
-eval/
 synthetic/
-impute/
 workspace/
 debug/
 tabdiff/result/

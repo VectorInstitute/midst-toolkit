@@ -11,7 +11,7 @@ import numpy as np
 import torch
 
 
-def test_fresh_process_loads_bundle_and_samples(tabdiff_dir: Path, tmp_path: Path) -> None:
+def test_fresh_process_loads_bundle_and_samples(tmp_path: Path) -> None:
     """Sampling after load must work in a new interpreter (not just in-memory)."""
     from midst_toolkit.models.tabdiff.model import Model, UnifiedCtimeDiffusion, UniModMLP
 
@@ -72,9 +72,8 @@ def test_fresh_process_loads_bundle_and_samples(tabdiff_dir: Path, tmp_path: Pat
         from pathlib import Path
         import numpy as np
         import torch
-        sys.path.insert(0, {str(tabdiff_dir)!r})
         assert "icecream" not in sys.modules
-        import src  # noqa: F401  — production package init must not need icecream
+        from midst_toolkit.models.tabdiff.dataset import TabDiffDataset  # noqa: F401
         from midst_toolkit.models.tabdiff.model import Model, UniModMLP, UnifiedCtimeDiffusion
         categories = np.array([3, 4], dtype=np.int64)
         d_numerical = 2

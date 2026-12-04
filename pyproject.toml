@@ -75,7 +75,8 @@ include = ["*.py", "pyproject.toml"]
 exclude = [
     "mypy_disallow_legacy_types.py",
     "*.ipynb",
-    # Vendored TabDiff is upstream-shaped; re-enable after the tabsyn-layout rewrite.
+    # TabDiff model and trainer modules are still the upstream implementation.
+    # Re-enable after a formatting pass on model/ and pipeline.py.
     "src/midst_toolkit/models/tabdiff",
 ]
 line-length = 119
