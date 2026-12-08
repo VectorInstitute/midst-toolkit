@@ -1,4 +1,4 @@
-"""Shared TabDiff workflow for the Magic example, the integration harnesses, and the golden runner.
+"""Shared TabDiff workflow for the Magic integration tests and the golden runner.
 
 Every path builds and runs TabDiff through the same functions: one seed procedure, one batch
 loader, one model and trainer construction, one invalid-latent guard, one bundle format, and one

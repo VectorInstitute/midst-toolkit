@@ -2,12 +2,6 @@
 
 TabDiff trains a mixed-type diffusion model and samples synthetic tables. The implementation follows the [upstream TabDiff repository](https://github.com/MinkaiXu/TabDiff) at revision [`5ecdb33`](https://github.com/MinkaiXu/TabDiff/tree/5ecdb33). The paper is [arXiv:2410.20626](https://arxiv.org/abs/2410.20626).
 
-A runnable training and sampling example for the UCI Magic table is [`examples/tabdiff/magic`](../../../../examples/tabdiff/magic/README.md). From the repository root:
-
-```bash
-python -m examples.tabdiff.magic.train
-```
-
 ## Package layout
 
 | Module | Role |
@@ -19,7 +13,7 @@ python -m examples.tabdiff.magic.train
 | `config.py` | TOML load and save |
 | `configs/tabdiff_configs.toml` | Shipped hyperparameters |
 | `utils.py` | EMA update and the inverse mapping from latents back to a table |
-| `workflow.py` | Shared Magic runner used by the example and the integration tests |
+| `workflow.py` | Shared setup and sampling helpers for the integration tests |
 
 `sample_impute` remains on the diffusion module. The original command-line trainer, density and C2ST reports, MLE evaluation, and the dataset download kit are not part of this package.
 
