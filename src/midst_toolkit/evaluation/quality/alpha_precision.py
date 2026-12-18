@@ -53,10 +53,14 @@ class AlphaPrecision(MetricBase):
         quality_evaluator = SynthcityAlphaPrecision()
         quality_results = quality_evaluator.evaluate(real_data_loader, synthetic_data_loader)
 
-        # Log results and filter to naive keys if requested
+        # Log every score, then keep the naive subset when that is all the caller asked for.
+        # Filtering happens after the loop: deleting from the dict during iteration raises.
         for metric_key, metric_value in quality_results.items():
             log(INFO, f"{metric_key}: {metric_value}")
-            if self.naive_only and (NAIVE_METRIC_SUFFIX not in metric_key):
-                del quality_results[metric_key]
-
+        if self.naive_only:
+            quality_results = {
+                metric_key: metric_value
+                for metric_key, metric_value in quality_results.items()
+                if NAIVE_METRIC_SUFFIX in metric_key
+            }
         return quality_results

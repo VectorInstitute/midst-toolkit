@@ -50,6 +50,9 @@ tests/integration/attacks/tartan_federer/assets/tartan_federer_attack_results
 tests/integration/attacks/ensemble/assets/workspace
 tests/integration/assets/tabsyn/processed_data
 tests/integration/assets/tabsyn/results
+tests/integration/assets/tabdiff/_scratch
+tests/integration/assets/tabdiff_diabetes/_scratch
+tests/integration/models/tabdiff/.magic/
 
 # Emitted SynthEval analysis config file during metric creation. Unfortunately cannot be turned off...
 SE_analysis_config.json
