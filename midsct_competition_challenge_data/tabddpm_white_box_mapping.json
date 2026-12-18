@@ -1,0 +1,14 @@
+{
+  "dev_white_box": [
+    "tabddpm_37", "tabddpm_39", "tabddpm_38", "tabddpm_36", "tabddpm_31",
+    "tabddpm_71", "tabddpm_76", "tabddpm_40", "tabddpm_78", "tabddpm_79",
+    "tabddpm_77", "tabddpm_34", "tabddpm_33", "tabddpm_32", "tabddpm_35",
+    "tabddpm_75", "tabddpm_72", "tabddpm_73", "tabddpm_80", "tabddpm_74"
+  ],
+  "eval_white_box": [
+    "tabddpm_90", "tabddpm_85", "tabddpm_49", "tabddpm_82", "tabddpm_47",
+    "tabddpm_46", "tabddpm_41", "tabddpm_48", "tabddpm_83", "tabddpm_84",
+    "tabddpm_50", "tabddpm_81", "tabddpm_86", "tabddpm_44", "tabddpm_88",
+    "tabddpm_43", "tabddpm_89", "tabddpm_42", "tabddpm_45", "tabddpm_87"
+  ]
+}

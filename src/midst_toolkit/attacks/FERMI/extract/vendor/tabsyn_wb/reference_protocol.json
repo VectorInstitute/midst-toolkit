@@ -1,0 +1,83 @@
+{
+  "config": {
+    "protocol": "tabsyn-fixed-v1",
+    "split_seed": 0,
+    "training_seed": 0,
+    "noise_seed": 0,
+    "n_folders": 15,
+    "n_targets": 5,
+    "train_rows": 18000,
+    "test_rows": 2000,
+    "n_per_class_shadow": 500,
+    "n_per_class_target": 100,
+    "sigmas": [
+      0.01,
+      0.05,
+      0.1,
+      0.2,
+      0.5,
+      1.0,
+      2.0
+    ],
+    "noise_draws": 500,
+    "permutation_seeds": [
+      0,
+      1,
+      2
+    ],
+    "generator": {
+      "vae_epochs": 4000,
+      "diffusion_epochs": 10001,
+      "diffusion_patience": 500,
+      "batch_size": 4096,
+      "lr": 0.001,
+      "token_dim": 4,
+      "layers": 2,
+      "heads": 1,
+      "factor": 32,
+      "diffusion_width": 1024,
+      "max_beta": 0.01,
+      "min_beta": 1e-05,
+      "beta_decay": 0.7
+    },
+    "attack": {
+      "prep": "z",
+      "a_h": 64,
+      "a_layers": 4,
+      "a_drop": 0.5,
+      "a_lr": 1e-05,
+      "a_wd": 0.01,
+      "a_epochs": 50,
+      "a_bs": 256,
+      "m_h": 512,
+      "m_blocks": 2,
+      "m_drop": 0.0,
+      "m_lr": 0.0005,
+      "m_epochs": 100,
+      "coral": 0.1,
+      "e_epochs": 30,
+      "e_lr": 0.0002,
+      "e_recon": 0.05
+    }
+  },
+  "manifest_sha256": "f3ab922bf27d6b38b59f89f46f00a6f6e85cad3a458770754d56f05ead3c6f6d",
+  "code_sha256": {
+    "attack.py": "5196af511c9ab099cf3c01bfab0cffbf45622035a2b7b67e812a26f0e9f29b83",
+    "common.py": "d162f6783bee7b3867e4ce6ede945028ce6867e7f940b207c49acb0b8583b24a",
+    "data.py": "56d4b6a18a885eb0f82cbc1550666198d9070cfd6447026498b3b572f0798c74",
+    "export_data.py": "c7f026b80a00deb8f189c2a71048d15630c614b8c30cef08c81ebe9767b589b3",
+    "extraction.py": "93f2841c23f8b55b13abc0e133cf3f496ad310a1c5409f58988b0a82bb4f9665",
+    "generator.py": "e601da24f23c5d0c41ba2433e45f81ae997ec37466251bbb4b5994e27f05108c",
+    "reporting.py": "3cf907350eefd5d13bfcef0df543bd4bec8616e79284340870d078d85cf3c44a",
+    "run.py": "e42de410969456ae058d8d607893316ceb9a57714d8eb42d064b8e1bfa8d0cd8",
+    "smoke_test.py": "ca2350225dfdb79ce525e61cd1382475f9157e8df925fb3c52d505c5d820f7c8",
+    "tests/test_protocol.py": "533bed8e40236cd5ccbd6060fe73da3ce9a1864b3a1274faa4315037f25720fe",
+    "train_task.py": "784970f5615c06a3798213a995b53dc058618c8f0dff2fdebf0ec2a8aeed0579",
+    "vendor/tabsyn/__init__.py": "b0efb9989f12505bb48e825597fe68da7eb45e4cfd0408c5d9c01f18feedc254",
+    "vendor/tabsyn/diffusion_utils.py": "e81b4b106ba2441c4164224d63653179457f226862d74014ede15056bbc5f8a1",
+    "vendor/tabsyn/model.py": "932c8b295dc5d8d1eccb8255e630b6f9cdbd17fd61136932d7a93b1dd43011ad",
+    "vendor/tabsyn/vae/__init__.py": "17ea9863691f9254e20b187f7b580e524f1863939eeaca7eb1aa51d9b224fe6e",
+    "vendor/tabsyn/vae/model.py": "78c64b7fc70986e2908b3340f867c473a9d54e0deab3ab8e7a9abfd57d43699f"
+  },
+  "run_id": "62c57c6a0e32092431650ac41222ab4ade90c91516a748c7c821310f26147fd2"
+}

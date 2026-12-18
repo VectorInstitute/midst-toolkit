@@ -1,0 +1,12 @@
+{
+  "source": "local TabSyn checkout",
+  "upstream": "https://github.com/amazon-science/tabsyn",
+  "commit": "cb5ac0f74ec36ee88e7a974a393dfbef50d42da7",
+  "sha256": {
+    "tabsyn/model.py": "932c8b295dc5d8d1eccb8255e630b6f9cdbd17fd61136932d7a93b1dd43011ad",
+    "tabsyn/diffusion_utils.py": "e81b4b106ba2441c4164224d63653179457f226862d74014ede15056bbc5f8a1",
+    "tabsyn/vae/model.py": "78c64b7fc70986e2908b3340f867c473a9d54e0deab3ab8e7a9abfd57d43699f",
+    "LICENSE": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+    "NOTICE": "d4290ed64c2edd0fce1d84e3f9dfb2881240fe534def76b8cd29ed6af683e287"
+  }
+}

@@ -1,0 +1,381 @@
+{
+  "family": "tabddpm",
+  "mapping_file": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_mapping.json",
+  "search_dirs": [
+    "tabddpm",
+    "tabddpm_round2",
+    "tabddpm_round3",
+    "tabddpm_wb"
+  ],
+  "samples_sources": [
+    "challenge_with_id.csv",
+    "challenge.csv"
+  ],
+  "output_files": [
+    "challenge_with_id.csv",
+    "challenge_label.csv"
+  ],
+  "dry_run": false,
+  "models": [
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_37",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_37",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_37",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_37 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_39",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_39",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_39",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_39 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_38",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_38",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_38",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_38 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_36",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_36",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_36",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_36 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_31",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_31",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_31",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_31 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_71",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_71",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_71",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_71 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_76",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_76",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_76",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_76 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_40",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_40",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_40",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_40 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_78",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_78",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_78",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_78 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_79",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_79",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_79",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_79 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_77",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_77",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_77",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_77 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_34",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_34",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_34",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_34 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_33",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_33",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_33",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_33 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_32",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_32",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_32",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_32 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_35",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_35",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_35",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_35 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_75",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_75",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_75",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_75 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_72",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_72",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_72",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_72 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_73",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_73",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_73",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_73 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_80",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_80",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_80",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_80 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "tabddpm_74",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_74",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/dev_white_box/tabddpm_74",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_74 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_90",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_90",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_90",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_90 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_85",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_85",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_85",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_85 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_49",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_49",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_49",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_49 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_82",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_82",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_82",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_82 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_47",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_47",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_47",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_47 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_46",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_46",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_46",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_46 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_41",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_41",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_41",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_41 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_48",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_48",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_48",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_48 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_83",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_83",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_83",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_83 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_84",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_84",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_84",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_84 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_50",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_50",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_50",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_50 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_81",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_81",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_81",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_81 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_86",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_86",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_86",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_86 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_44",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_44",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_44",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_44 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_88",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_88",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_88",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_88 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_43",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_43",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_43",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_43 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_89",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_89",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_89",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_89 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_42",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_42",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_42",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_42 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_45",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm/tabddpm_45",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_45",
+      "missing_files": null,
+      "message": "From tabddpm/tabddpm_45 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "tabddpm_87",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabddpm_round2/tabddpm_87",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabddpm_white_box_challenge_only/eval_white_box/tabddpm_87",
+      "missing_files": null,
+      "message": "From tabddpm_round2/tabddpm_87 (samples source: challenge_with_id.csv)"
+    }
+  ]
+}

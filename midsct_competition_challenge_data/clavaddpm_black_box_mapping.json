@@ -1,0 +1,14 @@
+{
+  "dev_black_box": [
+    "clavaddpm_97", "clavaddpm_52", "clavaddpm_99", "clavaddpm_55", "clavaddpm_54",
+    "clavaddpm_53", "clavaddpm_98", "clavaddpm_91", "clavaddpm_96", "clavaddpm_93",
+    "clavaddpm_58", "clavaddpm_94", "clavaddpm_60", "clavaddpm_56", "clavaddpm_100",
+    "clavaddpm_51", "clavaddpm_57", "clavaddpm_95", "clavaddpm_92", "clavaddpm_59"
+  ],
+  "eval_black_box": [
+    "clavaddpm_63", "clavaddpm_64", "clavaddpm_103", "clavaddpm_104", "clavaddpm_105",
+    "clavaddpm_102", "clavaddpm_65", "clavaddpm_62", "clavaddpm_70", "clavaddpm_110",
+    "clavaddpm_67", "clavaddpm_109", "clavaddpm_107", "clavaddpm_69", "clavaddpm_101",
+    "clavaddpm_106", "clavaddpm_68", "clavaddpm_61", "clavaddpm_66", "clavaddpm_108"
+  ]
+}

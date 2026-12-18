@@ -1,0 +1,1 @@
+{"relation_order": [[null, "account"], ["account", "trans"]], "tables": {"account": {"children": ["trans"], "parents": []}, "trans": {"children": [], "parents": ["account"]}}}

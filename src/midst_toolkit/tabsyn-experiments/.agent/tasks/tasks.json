@@ -1,0 +1,727 @@
+{
+  "version": 1,
+  "updated": "2026-12-18",
+  "notes": "TabSyn diabetes. Relative training paths refer to ~/midst-toolkit-tabsyn-diabetes. Run artifacts and quality paths refer to /projects/midst-experiments/tabsyn_diabets. All times use Toronto local time.",
+  "tasks": [
+    {
+      "id": "TS-WORKFLOW",
+      "goal": "Maintain one TabSyn tracker, daily history and handoff",
+      "scope": "Local workflow files, rules, validator and read-only evidence checks",
+      "depends_on": [],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Both entry points resolve to the same task file and policies. The schema accepts the tracker and rejects duplicate IDs and cycles.",
+        "The read-only quality checker passes lint and distinguishes incomplete results."
+      ],
+      "changed_files": [
+        "AGENTS.md",
+        "README.md",
+        ".agent/",
+        ".worklog/",
+        ".tomorrow/",
+        ".cursor/rules/"
+      ],
+      "verification": [
+        {
+          "criterion": "Both entry points resolve to the same task file and policies. The schema accepts the tracker and rejects duplicate IDs and cycles.",
+          "result": "passed",
+          "command": "python3 .agent/tasks/validate_tasks.py",
+          "evidence": "At 16:17 EST the validator passed all 11 records from both roots. Both paths resolve to the same files. Four isolated fixtures rejected duplicate IDs, circular dependencies, unknown dependencies and a failed check marked verified. Markdown links resolved.",
+          "code_state": "Local TabSyn workflow in the bz-tabdiff checkout with links in bz-tabsyn-diabetes",
+          "environment": "Both local checkouts"
+        },
+        {
+          "criterion": "The read-only quality checker passes lint and distinguishes incomplete results.",
+          "command": "ruff check --no-cache .agent/tasks/check_quality.py and python3 .agent/tasks/check_quality.py",
+          "result": "passed",
+          "code_state": "Local checker, December 18 at 16:17 EST",
+          "environment": "Both worktrees, toolkit virtual environment for Ruff",
+          "evidence": "First lint run flagged import spacing and three missing docstrings. Fixed and reran Ruff in both checkouts. Reconciliation verified the full-training tables and returned 2 for the incomplete early-stopping group."
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Keep this record and the dated notes current with each change. Recheck links if either checkout moves.",
+      "notes": "The validator matches the bz-tabdiff version byte for byte. Codex and Cursor instruction paths were checked on disk. No live editor reload was tested."
+    },
+    {
+      "id": "TS-DATA",
+      "goal": "Preserve the supplied diabetes membership splits",
+      "scope": "Copy the TabDiff inputs and audit schema, vocabulary, membership and transforms.",
+      "depends_on": [],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Match all 152 source files and audit ten splits with 100 members and 100 nonmembers each."
+      ],
+      "changed_files": [
+        "examples/tabsyn/diabetes_data.py",
+        "examples/tabsyn/diabetes_preflight.py"
+      ],
+      "verification": [
+        {
+          "criterion": "Match all 152 source files and audit ten splits with 100 members and 100 nonmembers each.",
+          "result": "passed",
+          "command": "Read the recorded audit and compare source and destination file bytes.",
+          "evidence": "152 files matched. All ten split audits passed. See smoke/20261218-497650/audit.json and preflight.log.",
+          "code_state": "bz-tabsyn-diabetes @ 143ec3e plus the uncommitted diabetes changes archived for each run",
+          "environment": "Allocation 497650 and local file comparison"
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Recheck the audit if inputs or preprocessing change.",
+      "notes": "test.csv supplies VAE validation. The public vocabulary defines categories. Numerical quantiles use the training split."
+    },
+    {
+      "id": "TS-SMOKE",
+      "goal": "Verify TabSyn training, reload, sampling and isolation",
+      "scope": "Real data checks on splits 1 and 10 and existing integration test.",
+      "depends_on": [
+        "TS-DATA"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Five GPU smoke checks and the CPU integration test pass."
+      ],
+      "changed_files": [
+        "examples/tabsyn/diabetes.py",
+        "src/midst_toolkit/models/tabsyn/pipeline.py"
+      ],
+      "verification": [
+        {
+          "criterion": "Five GPU smoke checks and the CPU integration test pass.",
+          "result": "passed",
+          "command": "See smoke/20261218-497650/rerun.sh for the executed smoke commands.",
+          "evidence": "smoke/20261218-497650/RESULTS.md and smoke/20261218-497380/integration.log. CPU passed with 20 warnings. Negative label, retry and missing-checkpoint tests rejected invalid inputs.",
+          "code_state": "smoke/20261218-497650/code.sha256",
+          "environment": "497380 CPU, 497650 A40, Python 3.12.3"
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Repeat affected tests after edits to the training or sampling paths.",
+      "notes": ""
+    },
+    {
+      "id": "TS-STOP",
+      "goal": "Support full diffusion training and retain both checkpoints",
+      "scope": "Exercise the 500-epoch patience rule and --no_early_stop.",
+      "depends_on": [
+        "TS-SMOKE"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Plateau test stops at 501 by default and reaches 503 when disabled. Both β smoke samples use epoch 2 despite epoch 1 having the best loss."
+      ],
+      "changed_files": [
+        "src/midst_toolkit/models/tabsyn/pipeline.py",
+        "examples/tabsyn/diabetes.py",
+        "tests/unit/models/test_tabsyn_stopping.py"
+      ],
+      "verification": [
+        {
+          "criterion": "Plateau test stops at 501 by default and reaches 503 when disabled. Both β smoke samples use epoch 2 despite epoch 1 having the best loss.",
+          "result": "passed",
+          "command": "Inspect regression.log and check.log under smoke/diabetes_no_early_stop_20261218_1447",
+          "evidence": "Three tests passed with 20 warnings. Both short runs verified final selection.",
+          "code_state": "bz-tabsyn-diabetes @ 143ec3e plus the uncommitted diabetes changes archived for each run",
+          "environment": "December regression and A40 sampling checks"
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Retain both regression cases when changing checkpoint handling.",
+      "notes": ""
+    },
+    {
+      "id": "TS-TRAIN-EARLY",
+      "goal": "Train 20 models using model.pt for sampling",
+      "scope": "Ten splits, two maximum β settings and seed 0. Separate full runs and early-stopping runs.",
+      "depends_on": [
+        "TS-SMOKE"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "All 20 training tasks finish and each selected checkpoint has a verified 10,000-row sample."
+      ],
+      "changed_files": [
+        "result/diabetes1_beta_20261218_1438/train.sbatch",
+        "result/diabetes1_beta_20261218_1438/model_jobs.csv"
+      ],
+      "verification": [
+        {
+          "criterion": "All 20 training tasks finish and each selected checkpoint has a verified 10,000-row sample.",
+          "result": "passed",
+          "command": "sacct -X -j 497680,497685 --format=JobID,State,ExitCode",
+          "evidence": "20 completed with exit 0. Selected epochs 1546–3577. See result/diabetes1_beta_20261218_1438/*.verified.json and .worklog/2026-12-18-models.tsv.",
+          "code_state": "result/diabetes1_beta_20261218_1438/snapshot.sha256",
+          "environment": "Slurm a40_b2"
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Preserve this batch for paired comparisons.",
+      "notes": ""
+    },
+    {
+      "id": "TS-TRAIN-FULL",
+      "goal": "Train 20 models using model_final.pt for sampling",
+      "scope": "Ten splits, two maximum β settings and seed 0. Separate full runs and early-stopping runs.",
+      "depends_on": [
+        "TS-STOP"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "All 20 training tasks finish and each selected checkpoint has a verified 10,000-row sample."
+      ],
+      "changed_files": [
+        "result/diabetes_no_early_stop_20261218_1447/train.sbatch",
+        "result/diabetes_no_early_stop_20261218_1447/model_jobs.csv"
+      ],
+      "verification": [
+        {
+          "criterion": "All 20 training tasks finish and each selected checkpoint has a verified 10,000-row sample.",
+          "result": "passed",
+          "command": "sacct -X -j 497714 --format=JobID,State,ExitCode",
+          "evidence": "20 completed with exit 0. Selected epochs 10001. See result/diabetes_no_early_stop_20261218_1447/*.verified.json and .worklog/2026-12-18-models.tsv.",
+          "code_state": "result/diabetes_no_early_stop_20261218_1447/snapshot.sha256",
+          "environment": "Slurm a40_b2"
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Preserve this batch for paired comparisons.",
+      "notes": ""
+    },
+    {
+      "id": "TS-QUALITY",
+      "goal": "Adapt the diabetes evaluator to both checkpoint modes",
+      "scope": "Compare existing synthetic samples with their matched training data. Keep separate outputs for each run.",
+      "depends_on": [
+        "TS-TRAIN-FULL",
+        "TS-TRAIN-EARLY"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Both modes pass checkpoint checks and aggregation rejects incomplete groups."
+      ],
+      "changed_files": [
+        "quality/checkpoints.py",
+        "quality/run_quality.py",
+        "quality/quality.yaml",
+        "quality/summarize.py",
+        "quality/quality.sbatch",
+        "quality/summarize.sbatch"
+      ],
+      "verification": [
+        {
+          "criterion": "Both modes pass checkpoint checks and aggregation rejects incomplete groups.",
+          "result": "passed",
+          "command": "Run checkpoints.py under both TABSYN_QUALITY_MODE values and check summary fixtures.",
+          "evidence": "All 40 input sets passed SHA-256 checks. The 20-row fixture passed and the 19-row fixture was rejected. Both modes produced seven-metric reports.",
+          "code_state": "quality/ and evaluation toolkit f520e20",
+          "environment": "Toolkit virtual environment and CPU jobs"
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Track individual batch completion separately.",
+      "notes": ""
+    },
+    {
+      "id": "TS-Q-FULL",
+      "goal": "Validate all 20 quality reports for diabetes_no_early_stop_20261218_1447",
+      "scope": "Check matched samples, seven scores per model and both sets of aggregate statistics.",
+      "depends_on": [
+        "TS-QUALITY"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Evaluate both β settings on all ten splits and verify the means and sample standard deviations."
+      ],
+      "changed_files": [
+        "quality/per_checkpoint.tsv",
+        "quality/summary.tsv",
+        "quality/std.tsv"
+      ],
+      "verification": [
+        {
+          "criterion": "Evaluate both β settings on all ten splits and verify the means and sample standard deviations.",
+          "result": "passed",
+          "command": "sacct -X -j 497826,497827,497828 --format=JobID,State,ExitCode and python3 .agent/tasks/check_quality.py",
+          "evidence": "20/20 reports and both aggregates matched. Summary 497828 completed successfully.",
+          "code_state": "quality/reports/diabetes_no_early_stop_20261218_1447",
+          "environment": "Slurm cpu_b2 and local read-only reconciliation"
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Use the validated tables in TS-ANALYSIS.",
+      "notes": ""
+    },
+    {
+      "id": "TS-Q-EARLY",
+      "goal": "Validate all 20 quality reports for diabetes1_beta_20261218_1438",
+      "scope": "Check matched samples, seven scores per model and both sets of aggregate statistics.",
+      "depends_on": [
+        "TS-QUALITY"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Evaluate both β settings on all ten splits and verify the means and sample standard deviations."
+      ],
+      "changed_files": [
+        "quality/early_stopping/per_checkpoint.tsv",
+        "quality/early_stopping/summary.tsv",
+        "quality/early_stopping/std.tsv"
+      ],
+      "verification": [
+        {
+          "criterion": "Evaluate both β settings on all ten splits and verify the means and sample standard deviations.",
+          "result": "passed",
+          "command": "sacct -X -j 497865,497866 --format=JobID,State,ExitCode,End && python3 .agent/tasks/check_quality.py",
+          "evidence": "20/20 checks exited 0. Summary 497866 completed at 16:25:21 EST. All seven metrics, both means per metric and both sample deviations matched the reports.",
+          "code_state": "quality/reports/diabetes1_beta_20261218_1438",
+          "environment": "Slurm cpu_b2 and local read-only reconciliation"
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Use the verified tables for paired comparisons under TS-ANALYSIS.",
+      "notes": "At 16:17 EST, the read-only checker still counted two valid reports. The remaining 18 tasks were running. Summary job 497866 was waiting on the array."
+    },
+    {
+      "id": "TS-ANALYSIS",
+      "goal": "Compare β and stopping effects within splits",
+      "scope": "Seven metrics, uncertainty, outliers and paired comparisons.",
+      "depends_on": [
+        "TS-Q-FULL",
+        "TS-Q-EARLY"
+      ],
+      "owner": "unassigned",
+      "status": "planned",
+      "acceptance": [
+        "Reproduce all four groups and explain uncertainty and trade-offs."
+      ],
+      "changed_files": [],
+      "verification": [
+        {
+          "criterion": "Reproduce all four groups and explain uncertainty and trade-offs.",
+          "result": "not_run",
+          "command": null,
+          "evidence": "Future work.",
+          "code_state": null,
+          "environment": null
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Use .tomorrow/PLAN-TS-ANALYSIS.md when analysis is requested.",
+      "notes": ""
+    },
+    {
+      "id": "TS-MIA",
+      "goal": "Plan membership inference evaluation",
+      "scope": "Research follow-up, pending experiment design.",
+      "depends_on": [
+        "TS-ANALYSIS"
+      ],
+      "owner": "unassigned",
+      "status": "planned",
+      "acceptance": [
+        "Define the threat model, permitted information, split protocol and evaluation criteria."
+      ],
+      "changed_files": [],
+      "verification": [
+        {
+          "criterion": "Define the threat model, permitted information, split protocol and evaluation criteria.",
+          "result": "not_run",
+          "command": null,
+          "evidence": "Future work.",
+          "code_state": null,
+          "environment": null
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Discuss the experimental protocol before launching a new study.",
+      "notes": ""
+    },
+    {
+      "id": "TS-MIDST-DEFAULT",
+      "goal": "Launch ten fresh midst_default diabetes runs without diffusion early stopping",
+      "scope": "Isolated snapshot for splits 1–10 with the requested defaults, seed 0, 4000 VAE epochs and 10001 diffusion epochs.",
+      "depends_on": [
+        "TS-DATA",
+        "TS-STOP"
+      ],
+      "owner": "primary",
+      "status": "cancelled",
+      "acceptance": [
+        "Verify the effective task type, transform settings and split hashes. Submit one new A40 job per split with no early stopping and check launch status.",
+        "Confirm the final checkpoint and 10,000 sampled rows in the verification file for every split after training finishes."
+      ],
+      "changed_files": [
+        "result/midst_default/"
+      ],
+      "verification": [
+        {
+          "criterion": "Verify the effective task type, transform settings and split hashes. Submit one new A40 job per split with no early stopping and check launch status.",
+          "result": "passed",
+          "command": "bash smoke.sh on allocation 497650, sbatch train.sbatch, sacct -X -j 498428 and inspection of ten runtime configurations",
+          "code_state": "result/midst_default/snapshot.sha256",
+          "environment": "Slurm a40_b2 with ten distinct A40 GPUs",
+          "evidence": "All 10 split audits passed. Two-epoch smoke test sampled 32 rows from model_final.pt. All 10 workers reached VAE training with configurations equal to the corresponding seed 0 baselines. See result/midst_default/model_jobs.csv."
+        },
+        {
+          "criterion": "Confirm the final checkpoint and 10,000 sampled rows in the verification file for every split after training finishes.",
+          "result": "skipped",
+          "evidence": "Training was cancelled before final sampling."
+        },
+        {
+          "criterion": "Confirm cancellation of all ten repeat jobs.",
+          "result": "passed",
+          "command": "sacct -X -j 498428 -nP -o JobID,JobName,State,End",
+          "evidence": "All ten tasks CANCELLED at 16:43:48 EST on 2026-12-18. No active array tasks remained in squeue."
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Use the completed β 0.01 runs from array 497714. Exclude partial midst_default outputs.",
+      "notes": "The user confirmed multiclass and requested a fresh repeat. The same seed was retained. Earlier batches are separate. Cancelled at the user’s request because the settings, splits and seed duplicate the β 0.01 arm of array 497714."
+    },
+    {
+      "id": "TS-DEFAULTS",
+      "goal": "Document the toolkit and diabetes defaults",
+      "scope": "Parameter reference, experiment index and worklog",
+      "depends_on": [
+        "TS-TRAIN-EARLY",
+        "TS-TRAIN-FULL"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "The reference matches the local TOML and describes all four completed configurations and their checkpoint rules."
+      ],
+      "changed_files": [
+        "DEFAULT_PARAMETERS.md",
+        "README.md",
+        ".worklog/README.md",
+        ".worklog/2026-12-18.md"
+      ],
+      "verification": [
+        {
+          "criterion": "The reference matches the local TOML and describes all four completed configurations and their checkpoint rules.",
+          "result": "passed",
+          "command": "Python 3.12 tomllib and JSON comparison of embedded TOML with example, resolved configurations and saved manifests",
+          "code_state": "bz-tabsyn-diabetes at 143ec3e with the archived diabetes run changes",
+          "environment": "Local toolkit virtual environment",
+          "evidence": "TOML text, four resolved settings, 40 manifests, checkpoint rules, seed, latent shape and relative links verified."
+        }
+      ],
+      "blocker": null,
+      "checkpoint": null,
+      "next_action": "Recheck the reference if the toolkit or diabetes defaults change."
+    },
+    {
+      "id": "TS-NAMES",
+      "goal": "Give each completed TabSyn configuration a stable name",
+      "scope": "Named project folders, combined quality tables, documentation and model list.",
+      "depends_on": [
+        "TS-DEFAULTS",
+        "TS-Q-EARLY",
+        "TS-Q-FULL"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Match the confirmed names to all 40 completed models and preserve the original paths and metrics."
+      ],
+      "changed_files": [
+        "experiments/",
+        "README.md",
+        "DEFAULT_PARAMETERS.md",
+        ".worklog/2026-12-18-models.tsv",
+        ".tomorrow/PLAN-TS-ANALYSIS.md",
+        ".tomorrow/README.md"
+      ],
+      "verification": [
+        {
+          "criterion": "Match the confirmed names to all 40 completed models and preserve the original paths and metrics.",
+          "result": "passed",
+          "command": "python3 .agent/tasks/check_quality.py and a Python check of named paths, per-split metrics and summary statistics.",
+          "code_state": "December 18 project naming scheme",
+          "environment": "Local project filesystem",
+          "evidence": "40 distinct checkpoint folders, 40 samples and reports, all 280 values and all four sets of means and sample deviations verified. Excluded cancelled array 498428."
+        }
+      ],
+      "blocker": null,
+      "checkpoint": null,
+      "next_action": "Use the new names for future experiment comparisons."
+    },
+    {
+      "id": "TS-T4-T8",
+      "goal": "Launch 100 full-length diabetes fits and corresponding quality checks.",
+      "scope": "Two token widths (4, 8), five initial beta values 0.0005 through 0.00001, ten fixed splits. Exclude token 64. Keep FFN 128 and seed 0.",
+      "depends_on": [
+        "TS-STOP",
+        "TS-QUALITY",
+        "TS-NAMES"
+      ],
+      "owner": "primary",
+      "status": "in_progress",
+      "acceptance": [
+        "Verify token-specific architecture, 192 or 384 latent dimensions, final checkpoint and sampling on A40.",
+        "Submit 100 distinct A40 tasks capped at 50 concurrent with 3 hours per task, each paired to seven quality scores.",
+        "Verify all 100 completed sample and quality reports before reporting results.",
+        "Make all 100 training tasks eligible to run concurrently as resources permit."
+      ],
+      "changed_files": [
+        "examples/tabsyn/diabetes.py",
+        "result/tabsyn_t4_t8_20261218/",
+        "quality/tabsyn_t4_t8_20261218/"
+      ],
+      "verification": [
+        {
+          "criterion": "Verify token-specific architecture, 192 or 384 latent dimensions, final checkpoint and sampling on A40.",
+          "result": "passed",
+          "command": "smoke.sh and verify_smoke.sh via srun on 497650",
+          "code_state": "result/tabsyn_t4_t8_20261218/snapshot.sha256",
+          "environment": "A40, four CPUs",
+          "evidence": "Both widths passed full-batch two-epoch checks, 10k sampling, exact encoder reloads, 192/384 dimensions and final checkpoint selection. See smoke/tabsyn_t4_t8_20261218/"
+        },
+        {
+          "criterion": "Submit 100 distinct A40 tasks capped at 50 concurrent with 3 hours per task, each paired to seven quality scores.",
+          "result": "passed",
+          "command": "sbatch train.sbatch, sbatch --kill-on-invalid-dep=yes --dependency=aftercorr:498474 quality.sbatch and sbatch --dependency=afterany:498475 summarize.sbatch",
+          "code_state": "result/tabsyn_t4_t8_20261218/snapshot.sha256",
+          "environment": "Slurm A40 and CPU partitions",
+          "evidence": "50 unique GPUs reported VAE losses, 25 per width. All 100 assignments verified. Quality imports, hash fixture and incorrect beta rejection passed. Aggregation fixtures accepted 100 reports and rejected missing or nonfinite results."
+        },
+        {
+          "criterion": "Verify all 100 completed sample and quality reports before reporting results.",
+          "result": "not_run",
+          "evidence": "Arrays 498474, 498475 and summary 498536 are outstanding at launch."
+        },
+        {
+          "criterion": "Make all 100 training tasks eligible to run concurrently as resources permit.",
+          "result": "passed",
+          "command": "scontrol update JobId=498474 ArrayTaskThrottle=100",
+          "evidence": "scontrol confirmed ArrayTaskThrottle=100. No tasks remained blocked by JobArrayTaskLimit."
+        }
+      ],
+      "checkpoint": "result/tabsyn_t4_t8_20261218/snapshot.sha256",
+      "blocker": null,
+      "next_action": "On December 19 follow .tomorrow/README.md to reconcile Slurm tasks, verified samples and quality reports. Record missing IDs and pass verified results to TS-QUALITY-150.",
+      "notes": "Check that token 8 preserves the feed-forward width and the checkpoint verifier does not assume 192 features. At 17:01 EST the user requested release of tasks 50–99. Raised the live training throttle from 50 to 100. The submitted script records the original limit. Quality dependencies and the three-hour limit remain unchanged."
+    },
+    {
+      "id": "TS-T64-SMOKE",
+      "goal": "Exercise token width 64 with full batches on diabetes",
+      "scope": "Smoke checks only. Preserve the active token-4 and token-8 array.",
+      "depends_on": [
+        "TS-DATA",
+        "TS-STOP"
+      ],
+      "owner": "primary",
+      "status": "verified",
+      "acceptance": [
+        "Preserve membership and verify all five beta settings and the token-4/8 defaults.",
+        "Train at batch size 4096 for two epochs per stage, reload final checkpoint, sample 10000 rows and verify 3072-dimensional embeddings."
+      ],
+      "changed_files": [
+        "examples/tabsyn/diabetes.py",
+        "smoke/tabsyn_t64_smoke_20261218/"
+      ],
+      "verification": [
+        {
+          "criterion": "Preserve membership and verify all five beta settings and the token-4/8 defaults.",
+          "result": "passed",
+          "command": "preflight.sh, cpu_shape.py and missing_checkpoint.py",
+          "code_state": "smoke/tabsyn_t64_smoke_20261218/snapshot.sha256",
+          "environment": "497380, CPU bn100",
+          "evidence": "All ten split audits, five beta settings, token 4 and 8 regression checks, token 64 gradients and missing final checkpoint rejection passed."
+        },
+        {
+          "criterion": "Train at batch size 4096 for two epochs per stage, reload final checkpoint, sample 10000 rows and verify 3072-dimensional embeddings.",
+          "result": "passed",
+          "command": "srun --jobid=498558 --overlap --cpus-per-task=4 bash gpu.sh A40",
+          "environment": "A40 bn087, PyTorch 2.13.0+cu130",
+          "code_state": "smoke/tabsyn_t64_smoke_20261218/snapshot.sha256",
+          "evidence": "All five split 1 tests passed. Exact embeddings and mean matched, 10,000 distinct rows per setting, training peak 3443.0 MiB. See smoke/tabsyn_t64_smoke_20261218/RESULTS.md."
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "No full token-64 training jobs requested. Keep smoke samples separate from the quality comparison.",
+      "notes": "Slurm reports 497380 on CPU-only bn100. Check for a silent fallback or token-width mismatch."
+    },
+    {
+      "id": "TS-T64-FULL",
+      "goal": "Submit 50 token-64 diabetes models and matched quality checks",
+      "scope": "Five initial beta settings × ten supplied splits, seed 0, full diffusion training. One A40 per task and three hours per task.",
+      "depends_on": [
+        "TS-T64-SMOKE",
+        "TS-QUALITY"
+      ],
+      "owner": "primary",
+      "status": "in_progress",
+      "acceptance": [
+        "Match the five verified smoke configurations, all ten splits, 3072 latent dimensions and the intended final checkpoint.",
+        "Check 50 A40 jobs and 50 quality dependencies plus a summary job in Slurm.",
+        "After completion verify 50 samples, seven scores per sample and five complete summaries."
+      ],
+      "changed_files": [
+        "result/tabsyn_t64_20261218/",
+        "quality/tabsyn_t64_20261218/",
+        "experiments/token64_beta_*/"
+      ],
+      "verification": [
+        {
+          "criterion": "Match the five verified smoke configurations, all ten splits, 3072 latent dimensions and the intended final checkpoint.",
+          "result": "passed",
+          "command": "sha256sum --check --quiet snapshot.sha256 and grid/manifest comparisons",
+          "environment": "Local training snapshot and A40 smoke job 498558",
+          "code_state": "result/tabsyn_t64_20261218/snapshot.sha256",
+          "evidence": "Five tested configurations matched after restoring epoch budgets. All ten input hashes sets matched. Validated 50 unique assignments and tested summary rejection for 49 reports and a nonfinite score."
+        },
+        {
+          "criterion": "Check 50 A40 jobs and 50 quality dependencies plus a summary job in Slurm.",
+          "result": "passed",
+          "command": "squeue -r -j 498580,498581,498592 and scontrol show job 498580_49",
+          "environment": "Slurm",
+          "code_state": "result/tabsyn_t64_20261218/snapshot.sha256",
+          "evidence": "50 A40 requests queued for priority at 17:11 EST. 50 matching aftercorr quality tasks and one afterany summary verified. See result/tabsyn_t64_20261218/model_jobs.csv."
+        },
+        {
+          "criterion": "After completion verify 50 samples, seven scores per sample and five complete summaries.",
+          "result": "not_run",
+          "evidence": "Completion pending."
+        }
+      ],
+      "checkpoint": "result/tabsyn_t64_20261218/snapshot.sha256",
+      "blocker": null,
+      "next_action": "On December 19 follow .tomorrow/README.md to reconcile Slurm tasks, verified samples and quality reports. Record missing IDs and pass verified results to TS-QUALITY-150.",
+      "notes": "Keep separate from the existing token-4 and token-8 arrays. Reject mismatched token or split and incomplete quality results."
+    },
+    {
+      "id": "TS-QUALITY-150",
+      "goal": "Review completion and synthetic data quality across the 150 new TabSyn models on December 19",
+      "scope": "15 configurations on ten matched diabetes splits with widths 4, 8 and 64. Exclude smoke and cancelled runs.",
+      "depends_on": [
+        "TS-T4-T8",
+        "TS-T64-FULL"
+      ],
+      "owner": "primary",
+      "status": "planned",
+      "acceptance": [
+        "Report completion, exit codes and missing or failed tasks for both batches.",
+        "Check the 150 sample files against their schemas, checkpoints and hashes.",
+        "Reconcile 1,050 scores and compare the 15 configurations on matched splits. Label incomplete evidence and document quality trade-offs."
+      ],
+      "changed_files": [],
+      "verification": [
+        {
+          "criterion": "December 19 review of completed runs and samples",
+          "result": "not_run",
+          "evidence": "Scheduled in the next-session checklist. Both job maps and all six job IDs were checked on December 18."
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "Follow .tomorrow/README.md and record the review in .worklog/2026-12-19.md."
+    },
+    {
+      "id": "TS-QUALITY-ALL",
+      "goal": "Report completion and sample quality for every TabSyn diabetes configuration on December 19.",
+      "scope": "Four baselines, 15 width and β settings and ten M1–M10 configurations. Review ten splits per setting. Exclude smoke tests, the cancelled repeat and unrelated jobs.",
+      "depends_on": [],
+      "owner": "primary",
+      "status": "planned",
+      "acceptance": [
+        "Show all 29 configurations, including incomplete groups, with separate counts out of ten for training, valid samples and quality reports. Identify missing splits, task IDs and summary failures.",
+        "Verify checkpoint selection, sample integrity and all seven scores on each available split. A complete review covers 290 models and 2,030 finite scores.",
+        "Report per-configuration mean and sample SD with counts, matched comparisons, anomalies and quality trade-offs. Label partial data and record the dated evidence."
+      ],
+      "changed_files": [],
+      "verification": [
+        {
+          "criterion": "Reconcile the three indexes and validate the baseline reports",
+          "result": "passed",
+          "evidence": "December 18 on bz-tabsyn-diabetes 143ec3e with local edits. The model TSV and two job CSVs contain 19 groups with splits 1–10 and 190 unique training and evaluation IDs each. python3 .agent/tasks/check_quality.py passed for all 40 baseline reports. See .worklog/2026-12-18.md."
+        },
+        {
+          "criterion": "Review 29 configurations and 290 models on December 19",
+          "result": "not_run",
+          "evidence": "December 18 at 17:28 EST. Of 250 new runs, 111 were running and 139 queued including all five retries. All 250 quality jobs were pending. Refresh before the December 19 review."
+        }
+      ],
+      "checkpoint": null,
+      "blocker": null,
+      "next_action": "December 19 morning: refresh the three training arrays and quality dependencies. Check token-64 progress and the five RTX 6000 retries. Review all 29 configurations and recheck outstanding tasks before saving the report.",
+      "notes": "Use configuration and split together as the key. A successful Slurm exit alone cannot verify the sample or its quality."
+    },
+    {
+      "id": "TS-M1-M10",
+      "goal": "Submit all 100 M1–M10 diabetes models on RTX 6000 and link the seven quality checks.",
+      "scope": "Ten parameter variants relative to token8_beta_0p00001 across ten fixed splits. Isolate the new snapshot from existing jobs.",
+      "depends_on": [
+        "TS-DATA",
+        "TS-STOP"
+      ],
+      "owner": "primary",
+      "status": "in_progress",
+      "acceptance": [
+        "Validate the ten settings, no early stopping, seed 0 and original split hashes. Exercise training and checkpoint reload with changed widths, heads, beta and batches.",
+        "Confirm all 100 GPU tasks and matched CPU quality dependencies, final checkpoint epoch and model indexes.",
+        "Check completion and reconcile 100 samples and 700 scores at handoff."
+      ],
+      "changed_files": [
+        "result/tabsyn_m1_m10_20261218/",
+        "quality/tabsyn_m1_m10_20261218/",
+        "experiments/README.md",
+        ".tomorrow/README.md",
+        ".tomorrow/PROMPT.md",
+        ".worklog/2026-12-18.md"
+      ],
+      "verification": [
+        {
+          "criterion": "Configuration, split integrity and smoke checks",
+          "result": "passed",
+          "command": "sbatch smoke.sbatch and python3 -B index_jobs.py --check",
+          "evidence": "Job 498620 on Quadro RTX 6000, PyTorch 2.13.0+cu130, snapshot from 143ec3e with local changes. 10 variants passed two full-batch-size epochs per stage, checkpoint reload, latent checks and 10,000 rows each. See smoke/tabsyn_m1_m10_20261218/498620.log."
+        },
+        {
+          "criterion": "Training and quality array mapping and dependencies",
+          "result": "passed",
+          "command": "python3 -B test_summary.py, python3 -B index_jobs.py, scontrol show job and squeue -r",
+          "evidence": "498625 and 498626 cover 0–99 with aftercorr. Summary 498627 uses afterany. 100 unique job pairs and output paths in result/tabsyn_m1_m10_20261218/model_jobs.csv. Summary fixtures reject wrong epochs, missing reports and NaN."
+        },
+        {
+          "criterion": "Recover failed startup attempts while keeping the same assignments and dependencies",
+          "result": "passed",
+          "command": "sacct -X, scontrol show job and squeue -r",
+          "evidence": "Five tasks (17, 28, 29, 30 and 31) encountered uncorrectable ECC errors on the same GPU on bn018. Archived their logs and the partial checkpoint in `result/tabsyn_m1_m10_20261218/ecc_attempt/`. Requeued the five under their original IDs. All pending jobs exclude bn018. Three other GPUs on that node were training normally. Verified all 100 training IDs (27 running and 73 pending), 100 matching quality dependencies and summary 498627 after recovery."
+        },
+        {
+          "criterion": "Check full training, 100 samples, 700 quality scores and summaries",
+          "result": "not_run",
+          "evidence": "Full training launched. Inspect the output and logs after completion."
+        }
+      ],
+      "checkpoint": "result/tabsyn_m1_m10_20261218/snapshot.sha256",
+      "blocker": null,
+      "next_action": "Check 498625, 498626 and 498627 by split in the December 19 review. Verify final epoch 20001 for M7 and 10001 elsewhere.",
+      "notes": "Check that M7 samples epoch 20001 and that M8 reloads the 2048-wide denoiser. Preserve validation selection and all membership labels."
+    }
+  ]
+}

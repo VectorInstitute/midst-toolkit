@@ -1,0 +1,14 @@
+{
+  "dev_white_box": [
+    "tabsyn_75", "tabsyn_72", "tabsyn_73", "tabsyn_74", "tabsyn_80",
+    "tabsyn_34", "tabsyn_33", "tabsyn_32", "tabsyn_35", "tabsyn_71",
+    "tabsyn_76", "tabsyn_40", "tabsyn_78", "tabsyn_79", "tabsyn_77",
+    "tabsyn_37", "tabsyn_39", "tabsyn_38", "tabsyn_36", "tabsyn_31"
+  ],
+  "eval_white_box": [
+    "tabsyn_81", "tabsyn_86", "tabsyn_44", "tabsyn_43", "tabsyn_88",
+    "tabsyn_42", "tabsyn_89", "tabsyn_45", "tabsyn_87", "tabsyn_50",
+    "tabsyn_85", "tabsyn_82", "tabsyn_49", "tabsyn_47", "tabsyn_46",
+    "tabsyn_41", "tabsyn_83", "tabsyn_48", "tabsyn_84", "tabsyn_90"
+  ]
+}

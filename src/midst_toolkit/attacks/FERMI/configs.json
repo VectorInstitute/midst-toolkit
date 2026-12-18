@@ -1,0 +1,560 @@
+{
+ "bb_clavaddpm_berka": {
+  "kind": "bb",
+  "model": "clavaddpm",
+  "dataset": "berka",
+  "split": 0,
+  "c": {
+   "prep": "z",
+   "a_h": 128,
+   "a_layers": 4,
+   "a_drop": 0.2,
+   "a_lr": 0.005,
+   "a_wd": 0.01,
+   "a_epochs": 10,
+   "a_bs": 128,
+   "n_per": 500,
+   "m_h": 512,
+   "m_blocks": 2,
+   "m_drop": 0.2,
+   "m_lr": 0.0005,
+   "m_epochs": 200,
+   "coral": 1.0,
+   "e_epochs": 10,
+   "e_lr": 5e-05,
+   "e_recon": 1.0
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "bb_clavaddpm_instacart": {
+  "kind": "bb",
+  "model": "clavaddpm",
+  "dataset": "instacart",
+  "split": 0,
+  "c": {
+   "prep": "log",
+   "a_h": 256,
+   "a_layers": 4,
+   "a_drop": 0.2,
+   "a_lr": 0.0001,
+   "a_wd": 0.01,
+   "a_epochs": 200,
+   "a_bs": 512,
+   "n_per": 250,
+   "m_h": 512,
+   "m_blocks": 3,
+   "m_drop": 0.0,
+   "m_lr": 5e-05,
+   "m_epochs": 50,
+   "coral": 0.1,
+   "e_epochs": 10,
+   "e_lr": 1e-05,
+   "e_recon": 0.01
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "bb_clavaddpm_california": {
+  "kind": "bb",
+  "model": "clavaddpm",
+  "dataset": "california",
+  "split": 0,
+  "c": {
+   "prep": "raw",
+   "a_h": 64,
+   "a_layers": 3,
+   "a_drop": 0.1,
+   "a_lr": 1e-05,
+   "a_wd": 0.001,
+   "a_epochs": 10,
+   "a_bs": 128,
+   "n_per": 250,
+   "m_h": 256,
+   "m_blocks": 2,
+   "m_drop": 0.0,
+   "m_lr": 0.0002,
+   "m_epochs": 50,
+   "coral": 1.0,
+   "e_epochs": 30,
+   "e_lr": 2e-05,
+   "e_recon": 1.0
+  },
+  "streams": [
+   "single",
+   "pcsi"
+  ]
+ },
+ "bb_tabdiff_berka": {
+  "kind": "bb",
+  "model": "tabdiff",
+  "dataset": "berka",
+  "split": 0,
+  "c": {
+   "prep": "raw",
+   "a_h": 64,
+   "a_layers": 4,
+   "a_drop": 0.5,
+   "a_lr": 2e-05,
+   "a_wd": 1e-05,
+   "a_epochs": 30,
+   "a_bs": 256,
+   "n_per": 100,
+   "m_h": 256,
+   "m_blocks": 3,
+   "m_drop": 0.0,
+   "m_lr": 5e-05,
+   "m_epochs": 30,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 5e-06,
+   "e_recon": 0.2
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "bb_tabdiff_instacart": {
+  "kind": "bb",
+  "model": "tabdiff",
+  "dataset": "instacart",
+  "split": 0,
+  "c": {
+   "prep": "log",
+   "a_h": 256,
+   "a_layers": 4,
+   "a_drop": 0.5,
+   "a_lr": 0.002,
+   "a_wd": 1e-05,
+   "a_epochs": 10,
+   "a_bs": 512,
+   "n_per": 100,
+   "m_h": 512,
+   "m_blocks": 4,
+   "m_drop": 0.2,
+   "m_lr": 0.0001,
+   "m_epochs": 30,
+   "coral": 0.1,
+   "e_epochs": 50,
+   "e_lr": 2e-05,
+   "e_recon": 1.0
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "bb_tabdiff_california": {
+  "kind": "bb",
+  "model": "tabdiff",
+  "dataset": "california",
+  "split": 0,
+  "c": {
+   "prep": "z",
+   "a_h": 128,
+   "a_layers": 4,
+   "a_drop": 0.1,
+   "a_lr": 0.005,
+   "a_wd": 0.01,
+   "a_epochs": 200,
+   "a_bs": 128,
+   "n_per": 1000,
+   "m_h": 512,
+   "m_blocks": 2,
+   "m_drop": 0.1,
+   "m_lr": 0.0005,
+   "m_epochs": 30,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 0.0002,
+   "e_recon": 1.0
+  },
+  "streams": [
+   "single",
+   "pcsi"
+  ]
+ },
+ "bb_tabsyn_berka": {
+  "kind": "bb",
+  "model": "tabsyn",
+  "dataset": "berka",
+  "split": 0,
+  "c": {
+   "prep": "z",
+   "a_h": 64,
+   "a_layers": 4,
+   "a_drop": 0.5,
+   "a_lr": 1e-05,
+   "a_wd": 0.01,
+   "a_epochs": 50,
+   "a_bs": 256,
+   "n_per": 500,
+   "m_h": 512,
+   "m_blocks": 2,
+   "m_drop": 0.0,
+   "m_lr": 0.0005,
+   "m_epochs": 100,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 0.0002,
+   "e_recon": 0.05
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "bb_tabsyn_instacart": {
+  "kind": "bb",
+  "model": "tabsyn",
+  "dataset": "instacart",
+  "split": 0,
+  "c": {
+   "prep": "z",
+   "a_h": 64,
+   "a_layers": 4,
+   "a_drop": 0.5,
+   "a_lr": 1e-05,
+   "a_wd": 0.01,
+   "a_epochs": 50,
+   "a_bs": 256,
+   "n_per": 500,
+   "m_h": 512,
+   "m_blocks": 2,
+   "m_drop": 0.0,
+   "m_lr": 0.0005,
+   "m_epochs": 100,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 0.0002,
+   "e_recon": 0.05
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "bb_tabsyn_california": {
+  "kind": "bb",
+  "model": "tabsyn",
+  "dataset": "california",
+  "split": 0,
+  "c": {
+   "prep": "z",
+   "a_h": 64,
+   "a_layers": 4,
+   "a_drop": 0.5,
+   "a_lr": 1e-05,
+   "a_wd": 0.01,
+   "a_epochs": 50,
+   "a_bs": 256,
+   "n_per": 500,
+   "m_h": 512,
+   "m_blocks": 2,
+   "m_drop": 0.0,
+   "m_lr": 0.0005,
+   "m_epochs": 100,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 0.0002,
+   "e_recon": 0.05
+  },
+  "streams": [
+   "single",
+   "pcsi"
+  ]
+ },
+ "wb_clavaddpm_berka": {
+  "kind": "wb",
+  "model": "clavaddpm",
+  "dataset": "berka",
+  "split": 20,
+  "feats": "feats_v2",
+  "c": {
+   "prep": "z",
+   "a_h": 64,
+   "a_layers": 4,
+   "a_drop": 0.5,
+   "a_lr": 1e-05,
+   "a_wd": 0.01,
+   "a_epochs": 50,
+   "a_bs": 256,
+   "n_per": 500,
+   "m_h": 512,
+   "m_blocks": 2,
+   "m_drop": 0.0,
+   "m_lr": 0.0005,
+   "m_epochs": 100,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 0.0002,
+   "e_recon": 0.05
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "wb_clavaddpm_california": {
+  "kind": "wb",
+  "model": "clavaddpm",
+  "dataset": "california",
+  "split": 11,
+  "feats": "feats_cal",
+  "c": {
+   "prep": "z",
+   "a_h": 32,
+   "a_layers": 4,
+   "a_drop": 0.1,
+   "a_lr": 2e-05,
+   "a_wd": 0.001,
+   "a_epochs": 30,
+   "a_bs": 256,
+   "n_per": 250,
+   "m_h": 256,
+   "m_blocks": 3,
+   "m_drop": 0.1,
+   "m_lr": 0.001,
+   "m_epochs": 30,
+   "coral": 0.1,
+   "e_epochs": 50,
+   "e_lr": 0.0005,
+   "e_recon": 0.05
+  },
+  "streams": [
+   "single",
+   "pcsi"
+  ]
+ },
+ "wb_tabdiff_california": {
+  "kind": "wb",
+  "model": "tabdiff",
+  "dataset": "california",
+  "split": 0,
+  "feats": "feats_tabdiff_cal",
+  "c": {
+   "prep": "raw",
+   "a_h": 64,
+   "a_layers": 3,
+   "a_drop": 0.1,
+   "a_lr": 1e-05,
+   "a_wd": 0.001,
+   "a_epochs": 10,
+   "a_bs": 128,
+   "n_per": 250,
+   "m_h": 256,
+   "m_blocks": 2,
+   "m_drop": 0.0,
+   "m_lr": 0.0002,
+   "m_epochs": 50,
+   "coral": 1.0,
+   "e_epochs": 30,
+   "e_lr": 2e-05,
+   "e_recon": 1.0
+  },
+  "streams": [
+   "single",
+   "pcsi"
+  ]
+ },
+ "wb_clavaddpm_instacart": {
+  "kind": "wb",
+  "model": "clavaddpm",
+  "dataset": "instacart",
+  "split": 29,
+  "feats": "feats_ipc",
+  "c": {
+   "prep": "z",
+   "a_h": 32,
+   "a_layers": 4,
+   "a_drop": 0.1,
+   "a_lr": 2e-05,
+   "a_wd": 0.001,
+   "a_epochs": 30,
+   "a_bs": 256,
+   "n_per": 250,
+   "m_h": 256,
+   "m_blocks": 3,
+   "m_drop": 0.1,
+   "m_lr": 0.001,
+   "m_epochs": 30,
+   "coral": 0.1,
+   "e_epochs": 50,
+   "e_lr": 0.0005,
+   "e_recon": 0.05
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "wb_tabdiff_instacart": {
+  "kind": "wb",
+  "model": "tabdiff",
+  "dataset": "instacart",
+  "split": 31,
+  "feats": "feats_ipt",
+  "c": {
+   "prep": "log",
+   "a_h": 128,
+   "a_layers": 4,
+   "a_drop": 0.2,
+   "a_lr": 1e-05,
+   "a_wd": 1e-05,
+   "a_epochs": 30,
+   "a_bs": 512,
+   "n_per": 250,
+   "m_h": 256,
+   "m_blocks": 2,
+   "m_drop": 0.2,
+   "m_lr": 5e-05,
+   "m_epochs": 50,
+   "coral": 1.0,
+   "e_epochs": 30,
+   "e_lr": 0.0001,
+   "e_recon": 0.5
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "wb_tabdiff_berka": {
+  "kind": "wb",
+  "model": "tabdiff",
+  "dataset": "berka",
+  "split": 19,
+  "feats": "feats_tdb",
+  "c": {
+   "prep": "z",
+   "a_h": 256,
+   "a_layers": 4,
+   "a_drop": 0.1,
+   "a_lr": 0.005,
+   "a_wd": 0.01,
+   "a_epochs": 100,
+   "a_bs": 128,
+   "n_per": 1000,
+   "m_h": 256,
+   "m_blocks": 4,
+   "m_drop": 0.0,
+   "m_lr": 5e-05,
+   "m_epochs": 200,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 0.0005,
+   "e_recon": 1.0
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "wb_tabsyn_berka": {
+  "kind": "ts",
+  "model": "tabsyn",
+  "dataset": "berka",
+  "split": 0,
+  "c": {
+   "prep": "z",
+   "a_h": 64,
+   "a_layers": 4,
+   "a_drop": 0.5,
+   "a_lr": 1e-05,
+   "a_wd": 0.01,
+   "a_epochs": 50,
+   "a_bs": 256,
+   "n_per": 500,
+   "m_h": 512,
+   "m_blocks": 2,
+   "m_drop": 0.0,
+   "m_lr": 0.0005,
+   "m_epochs": 100,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 0.0002,
+   "e_recon": 0.05
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "wb_tabsyn_instacart": {
+  "kind": "ts",
+  "model": "tabsyn",
+  "dataset": "instacart",
+  "split": 0,
+  "c": {
+   "prep": "z",
+   "a_h": 64,
+   "a_layers": 4,
+   "a_drop": 0.5,
+   "a_lr": 1e-05,
+   "a_wd": 0.01,
+   "a_epochs": 50,
+   "a_bs": 256,
+   "n_per": 500,
+   "m_h": 512,
+   "m_blocks": 2,
+   "m_drop": 0.0,
+   "m_lr": 0.0005,
+   "m_epochs": 100,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 0.0002,
+   "e_recon": 0.05
+  },
+  "streams": [
+   "single",
+   "pcsi",
+   "frsi"
+  ]
+ },
+ "wb_tabsyn_california": {
+  "kind": "ts",
+  "model": "tabsyn",
+  "dataset": "california",
+  "split": 0,
+  "c": {
+   "prep": "z",
+   "a_h": 64,
+   "a_layers": 4,
+   "a_drop": 0.5,
+   "a_lr": 1e-05,
+   "a_wd": 0.01,
+   "a_epochs": 50,
+   "a_bs": 256,
+   "n_per": 500,
+   "m_h": 512,
+   "m_blocks": 2,
+   "m_drop": 0.0,
+   "m_lr": 0.0005,
+   "m_epochs": 100,
+   "coral": 0.1,
+   "e_epochs": 30,
+   "e_lr": 0.0002,
+   "e_recon": 0.05
+  },
+  "streams": [
+   "single",
+   "pcsi"
+  ]
+ }
+}

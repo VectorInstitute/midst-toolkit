@@ -1,3 +1,4 @@
+import math
 import os
 import pickle
 import time
@@ -179,6 +180,7 @@ class TabSyn:
         # training loop
         start_time = time.time()
         for epoch in range(num_epochs):
+            epoch_beta = beta
             pbar = tqdm(self.train_loader, total=len(self.train_loader))
             pbar.set_description(f"Epoch {epoch + 1}/{num_epochs}")
 
@@ -241,6 +243,8 @@ class TabSyn:
                 )
                 val_loss = val_mse_loss.item() * 0 + val_ce_loss.item()
 
+                if not math.isfinite(val_loss + num_loss + cat_loss + kl_loss):
+                    raise FloatingPointError(f"Nonfinite VAE loss at epoch {epoch}")
                 self.vae_scheduler.step(val_loss)
                 new_lr = self.vae_optimizer.param_groups[0]["lr"]
 
@@ -250,6 +254,7 @@ class TabSyn:
 
                 train_loss = val_loss
                 if train_loss < best_train_loss:
+                    self.vae_selected_epoch = epoch + 1
                     best_train_loss = train_loss
                     patience = 0
                     torch.save(self.vae_model.state_dict(), model_save_path)
@@ -262,7 +267,7 @@ class TabSyn:
                 INFO,
                 "epoch: {}, beta = {:.6f}, Train MSE: {:.6f}, Train CE:{:.6f}, Train KL:{:.6f}, Val MSE:{:.6f}, Val CE:{:.6f}, Train ACC:{:6f}, Val ACC:{:6f}".format(
                     epoch,
-                    beta,
+                    epoch_beta,
                     num_loss,
                     cat_loss,
                     kl_loss,
@@ -412,13 +417,16 @@ class TabSyn:
         """
         return pickle.load(open(os.path.join(vae_ckpt_dir, "train_z_attributes.pkl"), "rb"))
 
-    def train_diffusion(self, train_loader: DataLoader, num_epochs: int, ckpt_path: Path) -> None:
+    def train_diffusion(
+        self, train_loader: DataLoader, num_epochs: int, ckpt_path: Path, *, early_stopping: bool = True
+    ) -> None:
         """Train the diffusion model.
 
         Args:
             train_loader: The loader for the training data.
             num_epochs: The number of epochs to train the model.
             ckpt_path: The path to save the checkpoint.
+            early_stopping: Stop after 500 epochs without improvement. When disabled, also save final weights.
         """
         self.diffusion_model.train()
 
@@ -447,15 +455,19 @@ class TabSyn:
                 pbar.set_postfix({"Loss": loss.item()})
 
             curr_loss = batch_loss / len_input
+            if not math.isfinite(curr_loss):
+                raise FloatingPointError(f"Nonfinite diffusion loss at epoch {epoch}")
+            log(INFO, f"Diffusion epoch {epoch + 1}, loss={curr_loss:.9g}, lr={self.dif_optimizer.param_groups[0]['lr']}")
             self.dif_scheduler.step(curr_loss)
 
             if curr_loss < best_loss:
+                self.diffusion_selected_epoch = epoch + 1
                 best_loss = curr_loss
                 patience = 0
                 torch.save(self.diffusion_model.state_dict(), ckpt_path / "model.pt")
             else:
                 patience += 1
-                if patience == 500:
+                if early_stopping and patience == 500:
                     log(INFO, "Early stopping")
                     break
 
@@ -464,6 +476,9 @@ class TabSyn:
                     self.diffusion_model.state_dict(),
                     ckpt_path / f"model_{epoch}.pt",
                 )
+
+        if not early_stopping:
+            torch.save(self.diffusion_model.state_dict(), ckpt_path / "model_final.pt")
 
         end_time = time.time()
         log(INFO, f"Time: {end_time - start_time}")

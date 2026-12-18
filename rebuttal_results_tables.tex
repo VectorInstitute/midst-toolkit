@@ -1,0 +1,169 @@
+% Auto-generated from MIDST ICLR Rebuttal.pdf
+% Requires \usepackage{float,xcolor} for [H] and \color{blue}
+
+\begin{table}[H]
+\centering
+\color{blue}
+\begin{tabular}{c c c}
+\hline
+Setting (col.\ A--F) & max\_tpr WB (mean $\pm$ SE) & max\_tpr BB (mean $\pm$ SE) \\
+\hline
+Col A & $0.1172 \pm 0.0126$ (n=4) & $0.1168 \pm 0.0027$ (n=4) \\
+Col B & $0.1043 \pm 0.0030$ (n=3) & $0.1100 \pm 0.0017$ (n=3) \\
+Col C & $0.1250 \pm 0.0074$ (n=4) & $0.0977 \pm 0.0029$ (n=3) \\
+Col D & $0.5537 \pm 0.0033$ (n=3) & $0.2397 \pm 0.0091$ (n=4) \\
+Col E & $0.7444 \pm 0.0004$ (n=3) & $0.5804$ (n=1) \\
+Col F & --- & --- \\
+\hline
+\end{tabular}
+\caption{TabDDPM Diabetes: unlabeled 6-column block in rebuttal PDF (page 2); column semantics not printed in source.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\color{blue}
+\begin{tabular}{c c c}
+\hline
+$n_{\text{timestep}}$ & max\_tpr WB (mean $\pm$ SE) & max\_tpr BB (mean $\pm$ SE) \\
+\hline
+10 & $0.5365 \pm 0.0039$ (n=4) & $0.2567 \pm 0.0201$ (n=4) \\
+20 & $0.5547 \pm 0.0084$ (n=4) & $0.2692 \pm 0.0142$ (n=4) \\
+50 & $0.5475 \pm 0.0056$ (n=4) & $0.2692 \pm 0.0136$ (n=4) \\
+80 & $0.5132 \pm 0.0349$ (n=4) & $0.2680 \pm 0.0096$ (n=4) \\
+100 & $0.5100 \pm 0.0380$ (n=4) & $0.2602 \pm 0.0071$ (n=4) \\
+500 & $0.5393 \pm 0.0072$ (n=4) & $0.3342 \pm 0.0635$ (n=4) \\
+1\text{K} & $0.5468 \pm 0.0058$ (n=4) & $0.2750 \pm 0.0099$ (n=4) \\
+2\text{K}$^{*}$ & $0.4958 \pm 0.0448$ (n=4) & $0.2460 \pm 0.0069$ (n=4) \\
+3\text{K} & $0.4630 \pm 0.0349$ (n=4) & $0.1547 \pm 0.0124$ (n=4) \\
+4\text{K} & $0.1928 \pm 0.0122$ (n=4) & $0.1040 \pm 0.0090$ (n=4) \\
+\hline
+\end{tabular}
+\caption{TabDDPM Diabetes: TPR @10\% FPR across diffusion timesteps (4 seeds).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\color{blue}
+\begin{tabular}{c c c}
+\hline
+$n_{\text{train\_iter}}$ & max\_tpr WB (mean $\pm$ SE) & max\_tpr BB (mean $\pm$ SE) \\
+\hline
+5\text{K} & $0.1222 \pm 0.0040$ (n=3) & $0.0975 \pm 0.0075$ (n=4) \\
+10\text{K} & $0.1500 \pm 0.0107$ (n=3) & $0.1216 \pm 0.0088$ (n=4) \\
+15\text{K} & $0.1400 \pm 0.0135$ (n=3) & $0.1191 \pm 0.0175$ (n=4) \\
+25\text{K} & $0.1689 \pm 0.0213$ (n=3) & $0.1091 \pm 0.0081$ (n=4) \\
+50\text{K} & $0.1855 \pm 0.0062$ (n=3) & $0.1225 \pm 0.0145$ (n=4) \\
+100\text{K} & $0.5478 \pm 0.0040$ (n=3) & $0.1925 \pm 0.0125$ (n=4) \\
+200\text{K}$^{*}$ & $0.5166 \pm 0.0453$ (n=3) & $0.2633 \pm 0.0099$ (n=4) \\
+300\text{K} & $0.5600 \pm 0.0139$ (n=3) & $0.2783 \pm 0.0022$ (n=4) \\
+400\text{K} & $0.5488 \pm 0.0135$ (n=3) & $0.3091 \pm 0.0089$ (n=4) \\
+500\text{K} & $0.5388 \pm 0.0118$ (n=3) & $0.3258 \pm 0.0210$ (n=4) \\
+\hline
+\end{tabular}
+\caption{TabDDPM Diabetes: TPR @10\% FPR vs.\ training iterations (WB $n{=}3$ seeds; BB $n{=}4$ seeds).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\color{blue}
+\begin{tabular}{c c}
+\hline
+$n_{\text{train}}$ & max\_tpr WB (mean $\pm$ SE) \\
+\hline
+1\text{K} & $0.9575 \pm 0.0017$ (n=4) \\
+5\text{K} & $0.7560 \pm 0.0087$ (n=4) \\
+10\text{K}$^{*}$ & --- \\
+15\text{K} & $0.3513 \pm 0.0155$ (n=4) \\
+20\text{K} & $0.1263 \pm 0.0235$ (n=4) \\
+\hline
+\end{tabular}
+\caption{TabDDPM Diabetes (white-box): TPR @10\% FPR vs.\ training set size.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\color{blue}
+\begin{tabular}{c c}
+\hline
+$n_{\text{train}}$ & max\_tpr BB (mean $\pm$ SE) \\
+\hline
+1\text{K} & $0.5607 \pm 0.0135$ (n=4) \\
+5\text{K} & $0.3525 \pm 0.0174$ (n=4) \\
+15\text{K} & $0.1763 \pm 0.0137$ (n=4) \\
+20\text{K} & $0.1075 \pm 0.0179$ (n=4) \\
+\hline
+\end{tabular}
+\caption{TabDDPM Diabetes (black-box): TPR @10\% FPR vs.\ training set size.}
+\end{table}
+
+\begin{table}[H]
+\centering
+\color{blue}
+\begin{tabular}{c c}
+\hline
+$|S|$ & max\_tpr BB (mean $\pm$ SE) \\
+\hline
+$|S| = 1\text{K}$ & $0.1072 \pm 0.0083$ (n=4) \\
+$|S| = 5\text{K}$ & $0.2182 \pm 0.0056$ (n=4) \\
+$|S| = 20\text{K}$ & $0.3015 \pm 0.0353$ (n=4) \\
+$|S| = 50\text{K}$ & $0.4400 \pm 0.0083$ (n=4) \\
+$|S| = 100\text{K}$ & $0.1903 \pm 0.0347$ (n=4) \\
+\hline
+\end{tabular}
+\caption{TabDDPM Diabetes: black-box TPR @10\% FPR vs.\ synthetic set size $|S|$ (fixed $|R|{=}10\text{K}$).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\color{blue}
+\begin{tabular}{c c c}
+\hline
+$n_{\text{steps}}$ & max\_tpr (mean $\pm$ SE) & roc\_auc (mean $\pm$ SE) \\
+\hline
+1000 & $0.1170$ (n=1) & $0.5200$ (n=1) \\
+2000 & $0.2030$ (n=1) & $0.5690$ (n=1) \\
+4000 & $0.4215 \pm 0.0115$ (n=2) & $0.7530$ (n=1) \\
+5000 & $0.2830$ (n=1) & $0.6960$ (n=1) \\
+6000 & $0.2200 \pm 0.0230$ (n=2) & $0.6190$ (n=1) \\
+7000 & $0.2730$ (n=1) & $0.6820$ (n=1) \\
+8000$^{*}$ & $0.3277 \pm 0.0262$ (n=3) & $0.7160$ (n=1) \\
+9000 & $0.2130$ (n=1) & $0.6420$ (n=1) \\
+\hline
+\end{tabular}
+\caption{TabDiff Diabetes (white-box): TPR @10\% FPR vs.\ training steps. ROC AUC is a single reported value per step in the PDF (no seed SD).}
+\end{table}
+
+\begin{table}[H]
+\centering
+\color{blue}
+\begin{tabular}{c c}
+\hline
+Setting & DCR (mean $\pm$ SE, $n{=}4$) \\
+\hline
+Steps 1000 & $0.5118 \pm 0.0022$ (n=4) \\
+Steps 2000 & $0.5083 \pm 0.0019$ (n=4) \\
+Steps 4000 & $0.5079 \pm 0.0040$ (n=4) \\
+Steps 6000 & $0.5113 \pm 0.0034$ (n=4) \\
+Steps 8000 & $0.5254 \pm 0.0042$ (n=4) \\
+synth\_R05 & $0.5217 \pm 0.0044$ (n=4) \\
+synth\_R1 & $0.5254 \pm 0.0042$ (n=4) \\
+synth\_R2 & $0.5229 \pm 0.0044$ (n=4) \\
+Modelsize (1,512) & $0.5105 \pm 0.0022$ (n=4) \\
+Modelsize (1,1024) & $0.5132 \pm 0.0031$ (n=4) \\
+Modelsize (1,2048) & $0.5066 \pm 0.0029$ (n=4) \\
+Modelsize (2,512) & $0.5113 \pm 0.0016$ (n=4) \\
+Modelsize (2,1024) & $0.5254 \pm 0.0042$ (n=4) \\
+Modelsize (2,2048) & $0.5027 \pm 0.0029$ (n=4) \\
+Modelsize (3,512) & $0.5117 \pm 0.0032$ (n=4) \\
+Modelsize (3,1024) & $0.5132 \pm 0.0029$ (n=4) \\
+Modelsize (3,2048) & $0.5076 \pm 0.0032$ (n=4) \\
+Train\_datasetsize\_1K & $0.5210 \pm 0.0056$ (n=4) \\
+Train\_datasetsize\_5K & $0.5140 \pm 0.0066$ (n=4) \\
+Train\_datasetsize\_10K & $0.5254 \pm 0.0042$ (n=4) \\
+Timestep\_5 & $0.5026 \pm 0.0029$ (n=4) \\
+Timestep\_50 & $0.5254 \pm 0.0042$ (n=4) \\
+Timestep\_300 & $0.5241 \pm 0.0046$ (n=4) \\
+\hline
+\end{tabular}
+\caption{TabDiff Diabetes: distance to closest record (DCR); SE computed as $\mathrm{SD}/\sqrt{4}$ from reported seed SD.}
+\end{table}

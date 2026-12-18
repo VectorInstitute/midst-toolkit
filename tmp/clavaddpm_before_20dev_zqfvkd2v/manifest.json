@@ -1,0 +1,299 @@
+{
+  "family": "clavaddpm",
+  "mapping_file": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_mapping.json",
+  "search_dirs": [
+    "clavaddpm",
+    "clavaddpm_round2",
+    "clavaddpm_wb"
+  ],
+  "samples_sources": [
+    "challenge_with_id.csv",
+    "challenge.csv"
+  ],
+  "output_files": [
+    "challenge_with_id.csv",
+    "challenge_label.csv"
+  ],
+  "dry_run": false,
+  "models": [
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_39",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_39",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_39",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_39 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_37",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_37",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_37",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_37 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_36",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_36",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_36",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_36 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_31",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_31",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_31",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_31 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_38",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_38",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_38",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_38 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_40",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_40",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_40",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_40 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_78",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_78",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_78",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_78 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_71",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_71",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_71",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_71 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_76",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_76",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_76",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_76 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_77",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_77",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_77",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_77 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "dev_white_box",
+      "model_id": "clavaddpm_79",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_79",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/dev_white_box/clavaddpm_79",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_79 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_90",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_90",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_90",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_90 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_47",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_47",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_47",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_47 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_85",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_85",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_85",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_85 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_49",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_49",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_49",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_49 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_82",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_82",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_82",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_82 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_48",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_48",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_48",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_48 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_83",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_83",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_83",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_83 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_84",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_84",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_84",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_84 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_46",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_46",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_46",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_46 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_41",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_41",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_41",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_41 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_50",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_50",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_50",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_50 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_44",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_44",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_44",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_44 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_88",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_88",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_88",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_88 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_43",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_43",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_43",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_43 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_81",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_81",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_81",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_81 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_86",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_86",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_86",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_86 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_87",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_87",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_87",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_87 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_89",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm_round2/clavaddpm_89",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_89",
+      "missing_files": null,
+      "message": "From clavaddpm_round2/clavaddpm_89 (samples source: challenge.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_42",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_42",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_42",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_42 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_white_box",
+      "model_id": "clavaddpm_45",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/clavaddpm/clavaddpm_45",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/clavaddpm_white_box_challenge_only/eval_white_box/clavaddpm_45",
+      "missing_files": null,
+      "message": "From clavaddpm/clavaddpm_45 (samples source: challenge_with_id.csv)"
+    }
+  ]
+}

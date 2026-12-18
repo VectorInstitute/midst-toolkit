@@ -1,0 +1,25 @@
+{
+ "wb": {
+  "feats_v2": "data/wb/feats_v2",
+  "feats_cal": "data/wb/feats_cal",
+  "feats_tabdiff_cal": "data/wb/feats_tabdiff_cal",
+  "feats_shift_p2": "data/wb/feats_shift_p2",
+  "feats_ipc": "data/wb/feats_ipc",
+  "feats_ipt": "data/wb/feats_ipt",
+  "feats_tdb": "data/wb/feats_tdb"
+ },
+ "bb": "data/bb",
+ "ts": "data/ts",
+ "raw": {
+  "mia": "../attack/MIA",
+  "clava_ws": "../clavaddpm/ClavaDDPM/clavaDDPM_workspace",
+  "tabdiff_data": "../TabDiff/data",
+  "tabdiff_ckpt": "../TabDiff/tabdiff/ckpt",
+  "bb_tables": "data/raw/bb_tables",
+  "bb_units": "data/raw/bb_units",
+  "bb_tabdiff": "../TabDiff",
+  "bb_tabsyn": "../tabsyn",
+  "tabsyn_wb_data": "data/raw/tabsyn_wb",
+  "tabsyn_wb_work": "data/raw/tabsyn_wb_work"
+ }
+}

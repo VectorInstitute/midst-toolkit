@@ -1,0 +1,380 @@
+{
+  "family": "tabsyn",
+  "mapping_file": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_mapping.json",
+  "search_dirs": [
+    "tabsyn",
+    "tabsyn_round2",
+    "tabsyn_wb"
+  ],
+  "samples_sources": [
+    "challenge_with_id.csv",
+    "challenge.csv"
+  ],
+  "output_files": [
+    "challenge_with_id.csv",
+    "challenge_label.csv"
+  ],
+  "dry_run": false,
+  "models": [
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_52",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_52",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_52",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_52 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_99",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_99",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_99",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_99 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_55",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_55",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_55",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_55 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_97",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_97",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_97",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_97 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_91",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_91",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_91",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_91 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_96",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_96",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_96",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_96 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_54",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_54",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_54",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_54 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_53",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_53",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_53",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_53 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_98",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_98",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_98",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_98 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_56",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_56",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_56",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_56 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_51",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_51",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_51",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_51 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_93",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_93",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_93",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_93 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_58",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_58",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_58",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_58 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_94",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_94",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_94",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_94 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_60",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_60",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_60",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_60 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_95",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_95",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_95",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_95 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_100",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_100",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_100",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_100 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_92",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_92",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_92",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_92 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_59",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_59",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_59",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_59 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "dev_black_box",
+      "model_id": "tabsyn_57",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_57",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/dev_black_box/tabsyn_57",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_57 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_63",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_63",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_63",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_63 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_102",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_102",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_102",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_102 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_64",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_64",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_64",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_64 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_105",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_105",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_105",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_105 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_65",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_65",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_65",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_65 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_104",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_104",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_104",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_104 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_62",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_62",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_62",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_62 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_103",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_103",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_103",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_103 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_110",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_110",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_110",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_110 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_70",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_70",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_70",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_70 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_108",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_108",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_108",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_108 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_69",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_69",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_69",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_69 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_67",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_67",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_67",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_67 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_106",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_106",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_106",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_106 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_101",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_101",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_101",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_101 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_61",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_61",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_61",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_61 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_66",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_66",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_66",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_66 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_107",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_107",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_107",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_107 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_109",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn_round2/tabsyn_109",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_109",
+      "missing_files": null,
+      "message": "From tabsyn_round2/tabsyn_109 (samples source: challenge_with_id.csv)"
+    },
+    {
+      "mapping_key": "eval_black_box",
+      "model_id": "tabsyn_68",
+      "status": "copied",
+      "source_dir": "/projects/aieng/midst_competition/data/tabsyn/tabsyn_68",
+      "output_dir": "/h/behnzaman/midsct_competition_challenge_data/tabsyn_black_box_challenge_only/eval_black_box/tabsyn_68",
+      "missing_files": null,
+      "message": "From tabsyn/tabsyn_68 (samples source: challenge_with_id.csv)"
+    }
+  ]
+}
